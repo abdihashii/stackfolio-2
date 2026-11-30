@@ -112,7 +112,14 @@ export function calculateDailyStackValues(
 
     const totalValue = calculateHistoricalValue(transactions, date, latestPrices);
     const costBasis = transactions
+      // Keep purchases made on or before this date.
       .filter((transaction) => transaction.type === 'buy' && transaction.effective_date <= date)
+      // Then, exlcude a purchase if its linked sale took effect on or before this date.
+      .filter(
+        (buy) =>
+          !transactions.some((sale) => sale.type === 'sell' && sale.buy?.id === buy.id && sale.effective_date <= date),
+      )
+      // Convert each remaining purchase cost to cents, preserving unknown costs as null.
       .map((buy) => {
         if (buy.total_paid == null) return null;
 
@@ -120,6 +127,7 @@ export function calculateDailyStackValues(
         const cents = fraction.padEnd(2, '0');
         return BigInt(dollars + cents);
       })
+      // Sum the cents, returning null if any remaining purchase cost is unknown.
       .reduce((total, currentBuy) => (total == null || currentBuy == null ? null : total + currentBuy), 0n);
 
     dailyStackValues.push({
