@@ -422,7 +422,8 @@ export class InventoryService {
 
   async getHistory(range: HistoryRange) {
     const transactions = await this.transactionRepository.find({
-      relations: { item: { item_type: true } },
+      // Load item types for metal and weight, and linked purchase for cost basis on the sale date.
+      relations: { item: { item_type: true }, buy: true },
       order: { effective_date: 'ASC', created_at: 'ASC', id: 'ASC' },
     });
     if (transactions.length === 0) {
