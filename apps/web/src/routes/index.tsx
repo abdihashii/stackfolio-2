@@ -146,7 +146,7 @@ function Home() {
           </>
         ) : historyQuery.data.points.length === 0 ? (
           <p>No history. Record your first purchase to see it here.</p>
-        ) : historyQuery.data.points.every((point) => point.totalValue === null) ? (
+        ) : historyQuery.data.points.every((point) => point.totalValue === null && point.costBasis === null) ? (
           <p role="alert">Historical values are unavailable for this range.</p>
         ) : (
           <Chart points={historyQuery.data.points} />
