@@ -24,7 +24,7 @@
 #### 2. Show unknown costs and fill the gap after a correction
 
 - [x] Run the January–December example below through the receipt correction. While June’s cost is unknown, leave a gap in the basis line and show “Cost basis: Unavailable” in the shared tooltip. Show Stack Value wherever a quote is available.
-- [ ] Save $40 on the June buy and reload. Check the corrected column below. At the same quotes, the dated Stack Value points match their values before the edit.
+- [x] Save $40 on the June buy and reload. Check the corrected column below. At the same quotes, the dated Stack Value points match their values before the edit.
 - [ ] Enter $0 for a held buy and verify it contributes zero to known basis. In a separate fixture, hold one $35 coin throughout 30D with no usable spot quote on or before any visible date. The $35 cost-basis line remains visible across the range. Selecting a date shows both “Cost basis $35.00” and “Stack Value unavailable” in one tooltip.
 
 #### 3. Remove the linked purchase cost on the sale date
