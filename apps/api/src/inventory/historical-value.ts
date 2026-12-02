@@ -114,18 +114,24 @@ export function calculateDailyStackValues(
     const costBasis = transactions
       // Keep purchases made on or before this date.
       .filter((transaction) => transaction.type === 'buy' && transaction.effective_date <= date)
-      // Then, exlcude a purchase if its linked sale took effect on or before this date.
-      .filter(
-        (buy) =>
-          !transactions.some((sale) => sale.type === 'sell' && sale.buy?.id === buy.id && sale.effective_date <= date),
-      )
       // Convert each remaining purchase cost to cents, preserving unknown costs as null.
       .map((buy) => {
+        const sales = transactions.filter(
+          (sale) => sale.type === 'sell' && sale.buy?.id === buy.id && sale.effective_date <= date,
+        );
+
+        const remainingQuantity = sales.reduce((quantity, sale) => quantity - sale.quantity, buy.quantity);
+        if (remainingQuantity <= 0) return 0n;
+
         if (buy.total_paid == null) return null;
 
         const [dollars, fraction = ''] = buy.total_paid.split('.');
         const cents = fraction.padEnd(2, '0');
-        return BigInt(dollars + cents);
+        const totalPaidCents = BigInt(dollars + cents);
+        const numerator = totalPaidCents * BigInt(remainingQuantity);
+        const divisor = BigInt(buy.quantity);
+
+        return (numerator + divisor / 2n) / divisor;
       })
       // Sum the cents, returning null if any remaining purchase cost is unknown.
       .reduce((total, currentBuy) => (total == null || currentBuy == null ? null : total + currentBuy), 0n);
