@@ -314,6 +314,45 @@ describe('calculateHistoricalValue', () => {
 });
 
 describe('calculateDailyStackValues', () => {
+  it('keeps basis unavailable only while the coin with an unknown receipt is held', () => {
+    const item: Item = {
+      id: 'silver-round',
+      created_at: new Date('2025-01-01'),
+      acquisition_date: '2025-01-01',
+      item_type: { id: 'round', name: 'Silver round', metal: 'silver', weight_unit: 'ozt', weight: 1, purity: 0.999 },
+    };
+    const buy = (date: string, total_paid: string | null): Transaction => ({
+      id: date,
+      created_at: new Date(date),
+      effective_date: date,
+      type: 'buy',
+      quantity: 1,
+      total_paid,
+      item,
+      buy: null,
+    });
+    const june = buy('2025-06-01', null);
+    const sale: Transaction = {
+      id: 'sale',
+      created_at: new Date('2025-10-01'),
+      effective_date: '2025-10-01',
+      type: 'sell',
+      quantity: 1,
+      total_paid: null,
+      item,
+      buy: june,
+    };
+    const points = calculateDailyStackValues(
+      [buy('2025-01-01', '38'), june, sale, buy('2025-12-01', '42')], '2025-05-31', '2025-12-01', [],
+    );
+    const basis = new Map(points.map(({ date, costBasis }) => [date, costBasis]));
+    expect(basis.get('2025-05-31')).toBe('38.00');
+    expect(basis.get('2025-06-01')).toBeNull();
+    expect(basis.get('2025-09-30')).toBeNull();
+    expect(basis.get('2025-10-01')).toBe('38.00');
+    expect(basis.get('2025-12-01')).toBe('80.00');
+  });
+
   it('matches every value in the two-year silver example', () => {
     const purchases = [
       { date: '2024-01-01', name: 'Silver Eagle', quantity: 3 },

@@ -4,6 +4,7 @@ import { expect, spyOn, test } from 'bun:test';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, waitFor, within } from '@testing-library/react';
 
+import { Chart } from '../../src/components/chart';
 import { Route } from '../../src/routes/index';
 import type { HistoryResponse } from '../../src/types/inventory.types';
 
@@ -153,6 +154,23 @@ test('selecting Jan 6 highlights both points and shows stack value and cost basi
   } finally {
     cleanup();
     client.clear();
+    bounds.mockRestore();
+  }
+});
+
+test('tooltip shows the stack value when cost basis is unavailable', async () => {
+  const bounds = mockChartBounds();
+  try {
+    const point = { date: '2025-06-01', totalValue: 42, costBasis: null, quoteTimestamps: { silver: 1748736000 } };
+    const view = render(<Chart points={[point]} />);
+    const chart = view.getByRole('application');
+    await waitFor(() => expect(chart.querySelectorAll('.recharts-line-dot')).toHaveLength(1));
+    fireEvent.focus(chart);
+    const tooltip = within(await view.findByRole('status'));
+    expect(tooltip.getByText('Stack value: $42.00')).toBeDefined();
+    expect(tooltip.getByText('Cost basis: Unavailable')).toBeDefined();
+  } finally {
+    cleanup();
     bounds.mockRestore();
   }
 });
