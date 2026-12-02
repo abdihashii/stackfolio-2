@@ -30,7 +30,7 @@
 #### 3. Remove the linked purchase cost on the sale date
 
 - [x] Record the October sale in the example below and reload. Check the final column on Sep 30 and Oct 1. Then delete that sale and reload. September stays at $78, October and November return to $78, and December returns to $120.
-- [ ] Buy three coins for $100 and sell one. Basis steps from $100 to $66.67 on the sale date. Sell the other two and it steps to $0. Earlier dates retain their respective held costs.
+- [x] Buy three coins for $100 and sell one. Basis steps from $100 to $66.67 on the sale date. Sell the other two and it steps to $0. Earlier dates retain their respective held costs.
 - [ ] Repeat the October sale with the June receipt left unknown. Basis is unavailable from Jun 1 through Sep 30, resumes at $38 on Oct 1, and reaches $80 on Dec 1.
 
 ### Acceptance example
