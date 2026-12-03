@@ -72,7 +72,7 @@ function Home() {
 
   return (
     <main className="mx-auto w-full max-w-6xl space-y-6 px-4 py-8">
-      <h1 className="text-4xl font-bold">StackFolio 2</h1>
+      <h1 className="text-4xl font-bold">Stackfolio</h1>
 
       <div className="flex w-full max-w-md flex-col gap-1 rounded-md border border-gray-300 p-4">
         <H2>
