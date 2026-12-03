@@ -72,7 +72,10 @@ function Home() {
 
   return (
     <main className="mx-auto w-full max-w-6xl space-y-6 px-4 py-8">
-      <h1 className="text-4xl font-bold">Stackfolio</h1>
+      <h1 className="flex items-center gap-2.5 text-[28px] leading-9 font-semibold tracking-[-0.04em] text-[#242629]">
+        <img src="/stackfolio.svg" width={32} height={32} alt="" />
+        Stackfolio
+      </h1>
 
       <div className="flex w-full max-w-md flex-col gap-1 rounded-md border border-gray-300 p-4">
         <H2>
