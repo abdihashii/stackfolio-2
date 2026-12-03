@@ -1,1 +1,8 @@
 @import 'tailwindcss' source('../');
+
+@theme {
+  --color-border: #dddedf;
+  --color-foreground: #242629;
+  --color-disabled-foreground: #76797d;
+  --color-badge-foreground: #62666a;
+}
