@@ -4,6 +4,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ReactQueryDevtools } from '@tanstack/react-query-devtools';
 import { createRootRouteWithContext, HeadContent, Outlet, Scripts } from '@tanstack/react-router';
 
+import { AppHeader } from '@/components/ui/app-header';
+
 import appCss from '../styles/app.css?url';
 
 function RootDocument({ children }: Readonly<{ children: ReactNode }>) {
@@ -27,6 +29,7 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       <RootDocument>
+        <AppHeader />
         <Outlet />
       </RootDocument>
     </QueryClientProvider>
