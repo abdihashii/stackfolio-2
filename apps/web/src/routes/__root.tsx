@@ -4,7 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ReactQueryDevtools } from '@tanstack/react-query-devtools';
 import { createRootRouteWithContext, HeadContent, Outlet, Scripts } from '@tanstack/react-router';
 
-import { AppHeader } from '@/components/ui/app-header';
+import { AppHeader } from '@/components/app-header';
 
 import appCss from '../styles/app.css?url';
 

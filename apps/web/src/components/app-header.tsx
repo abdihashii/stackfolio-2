@@ -1,6 +1,6 @@
 import { Link } from '@tanstack/react-router';
 
-import { NavItem } from './nav-item';
+import { NavItem } from './ui/nav-item';
 
 export function AppHeader() {
   return (
