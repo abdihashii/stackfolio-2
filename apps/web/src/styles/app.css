@@ -1,8 +1,12 @@
 @import 'tailwindcss' source('../');
 
 @theme {
-  --color-border: #dddedf;
+  --color-stackfolio-gray: #dddedf;
   --color-foreground: #242629;
+  --color-border: var(--color-stackfolio-gray);
   --color-disabled-foreground: #76797d;
   --color-badge-foreground: #62666a;
+  --color-interactive-hover: #e9e9e7;
+  --color-interactive-pressed: var(--color-stackfolio-gray);
+  --color-nav-foreground: #505458;
 }
