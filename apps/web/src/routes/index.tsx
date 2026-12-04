@@ -5,11 +5,10 @@ import { useEffect, useState } from 'react';
 import { Chart } from '@/components/chart';
 import { Form } from '@/components/form';
 import { ItemCard } from '@/components/item-card';
-import { H2 } from '@/components/ui/h2';
+import { StackValueSummary } from '@/components/stack-value-summary';
 import { useDeleteItem } from '@/hooks/use-delete-item';
 import { usePurchaseItem } from '@/hooks/use-purchase-item';
 import { fetchHistory, fetchInventory, fetchItemTypes, fetchValuation } from '@/lib/apis';
-import { calculateBuySpotValue, calculateStackUnrealizedGain, formatUsd } from '@/lib/utils';
 import { HistoryRange } from '@/types/inventory.types';
 
 const pageSize = 12;
@@ -51,106 +50,68 @@ function Home() {
     }
   }, [inventoryQuery.isSuccess, page, totalPages]);
 
-  const stackUnrealizedGain = valuationQuery.isSuccess
-    ? calculateStackUnrealizedGain(
-        valuationQuery.data.buyBalances.map((buyBalance) => {
-          const spotPrice = valuationQuery.data.quote.prices[buyBalance.metal];
-
-          return {
-            remaining_quantity: Number(buyBalance.remaining_quantity),
-            remaining_purchase_cost: buyBalance.remaining_purchase_cost,
-            spotValue: calculateBuySpotValue(
-              buyBalance.weight_unit,
-              buyBalance.weight,
-              Number(buyBalance.remaining_quantity),
-              spotPrice,
-            ),
-          };
-        }),
-      )
-    : null;
-
   return (
-    <main className="mx-auto w-full max-w-6xl space-y-6 px-4 py-8">
+    <main className="mx-4 space-y-6 py-8 lg:mx-16">
       <h1 className="sr-only">Stack</h1>
 
-      <div className="flex w-full max-w-md flex-col gap-1 rounded-md border border-gray-300 p-4">
-        <H2>
-          Total Stack Value:{' '}
-          {valuationQuery.isPending
-            ? 'loading...'
-            : valuationQuery.isError
-              ? valuationQuery.error.message
-              : formatUsd(valuationQuery.data.totalValue)}
-        </H2>
-        <p>
-          Unrealized gain/loss:{' '}
-          {valuationQuery.isPending
-            ? 'loading...'
-            : valuationQuery.isError
-              ? valuationQuery.error.message
-              : stackUnrealizedGain == null
-                ? 'Unavailable'
-                : formatUsd(stackUnrealizedGain)}
-        </p>
-        <p className="text-gray-500">
-          Based on weight, purity, quantity, and spot price. Actual resale value may differ.
-        </p>
-      </div>
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,74fr)_minmax(0,85fr)] lg:gap-10">
+        <StackValueSummary valuationQuery={valuationQuery} />
+        <div className="min-w-0 space-y-4 rounded-lg border border-border bg-surface p-5">
+          <fieldset className="flex gap-1">
+            <legend>Chart range</legend>
+            <label className="rounded border border-black px-2 py-1 hover:cursor-pointer has-checked:bg-gray-900 has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-gray-900">
+              30D
+              <input
+                name="history-range"
+                type="radio"
+                checked={range === '30D'}
+                onChange={() => setRange('30D')}
+                className="sr-only"
+              />
+            </label>
 
-      <fieldset className="flex gap-1">
-        <legend>Chart range</legend>
-        <label className="rounded border border-black px-2 py-1 hover:cursor-pointer has-checked:bg-gray-900 has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-gray-900">
-          30D
-          <input
-            name="history-range"
-            type="radio"
-            checked={range === '30D'}
-            onChange={() => setRange('30D')}
-            className="sr-only"
-          />
-        </label>
+            <label className="rounded border border-black px-2 py-1 hover:cursor-pointer has-checked:bg-gray-900 has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-gray-900">
+              1Y
+              <input
+                name="history-range"
+                type="radio"
+                checked={range === '1Y'}
+                onChange={() => setRange('1Y')}
+                className="sr-only"
+              />
+            </label>
 
-        <label className="rounded border border-black px-2 py-1 hover:cursor-pointer has-checked:bg-gray-900 has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-gray-900">
-          1Y
-          <input
-            name="history-range"
-            type="radio"
-            checked={range === '1Y'}
-            onChange={() => setRange('1Y')}
-            className="sr-only"
-          />
-        </label>
+            <label className="rounded border border-black px-2 py-1 hover:cursor-pointer has-checked:bg-gray-900 has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-gray-900">
+              All
+              <input
+                name="history-range"
+                type="radio"
+                checked={range === 'ALL'}
+                onChange={() => setRange('ALL')}
+                className="sr-only"
+              />
+            </label>
+          </fieldset>
 
-        <label className="rounded border border-black px-2 py-1 hover:cursor-pointer has-checked:bg-gray-900 has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-gray-900">
-          All
-          <input
-            name="history-range"
-            type="radio"
-            checked={range === 'ALL'}
-            onChange={() => setRange('ALL')}
-            className="sr-only"
-          />
-        </label>
-      </fieldset>
-
-      <div>
-        {historyQuery.isPending ? (
-          <p role="status">Loading history...</p>
-        ) : historyQuery.isError ? (
-          <>
-            <p role="alert">{historyQuery.error.message}</p>
-            <button type="button" onClick={() => historyQuery.refetch()}>
-              retry
-            </button>
-          </>
-        ) : historyQuery.data.points.length === 0 ? (
-          <p>No history. Record your first purchase to see it here.</p>
-        ) : historyQuery.data.points.every((point) => point.totalValue === null && point.costBasis === null) ? (
-          <p role="alert">Historical values are unavailable for this range.</p>
-        ) : (
-          <Chart points={historyQuery.data.points} />
-        )}
+          <div>
+            {historyQuery.isPending ? (
+              <p role="status">Loading history...</p>
+            ) : historyQuery.isError ? (
+              <>
+                <p role="alert">{historyQuery.error.message}</p>
+                <button type="button" onClick={() => historyQuery.refetch()}>
+                  retry
+                </button>
+              </>
+            ) : historyQuery.data.points.length === 0 ? (
+              <p>No history. Record your first purchase to see it here.</p>
+            ) : historyQuery.data.points.every((point) => point.totalValue === null && point.costBasis === null) ? (
+              <p role="alert">Historical values are unavailable for this range.</p>
+            ) : (
+              <Chart points={historyQuery.data.points} />
+            )}
+          </div>
+        </div>
       </div>
 
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">

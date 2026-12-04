@@ -84,8 +84,13 @@ test('purchase correction updates both gains after save and a fresh mount', asyn
     return { client, view };
   };
   const verify = async ({ view }: Awaited<ReturnType<typeof mount>>, gain: string) => {
-    await waitFor(() => expect(view.getAllByText('Unrealized gain/loss: ' + gain)).toHaveLength(2));
-    expect(view.getByText('Total Stack Value: $80.00')).toBeDefined();
+    await waitFor(() => {
+      const summaryRow = view.getByText('Unrealized gain/loss').closest('p')!;
+      expect(within(summaryRow).getByText('+' + gain)).toBeDefined();
+      expect(view.getByText('Unrealized gain/loss: ' + gain)).toBeDefined();
+    });
+    expect(view.getByRole('heading', { level: 2, name: 'Total stack value' })).toBeDefined();
+    expect(view.getByText('$80.00', { selector: 'p' })).toBeDefined();
     const chart = view.getByRole('application');
     await waitFor(() => {
       const dots = chart.querySelectorAll('.recharts-line-dots')[0]!.querySelectorAll('.recharts-line-dot');
@@ -123,7 +128,11 @@ test('selecting Jan 6 highlights both points and shows stack value and cost basi
   const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } });
   client.setQueryData(['inventory', 1, 12], { inventory: [], total: 0 });
   client.setQueryData(['itemTypes'], []);
-  client.setQueryData(['valuation'], { totalValue: 42, buyBalances: [] });
+  client.setQueryData(['valuation'], {
+    totalValue: 42,
+    buyBalances: [],
+    quote: { timestamp: '2026-01-06T20:00:00Z', currency: 'USD', unit: 'toz', prices: { gold: 4000, silver: 42 } },
+  });
   client.setQueryData(['history', '30D'], {
     currency: 'USD',
     range: '30D',
@@ -136,6 +145,7 @@ test('selecting Jan 6 highlights both points and shows stack value and cost basi
   const Home = Route.options.component!;
   try {
     const view = render(<QueryClientProvider client={client}><Home /></QueryClientProvider>);
+    expect(view.getByText(/^Spot price snapshot · 06 Jan 2026(?:,| at) 20:00 UTC$/)).toBeDefined();
     const chart = view.getByRole('application');
     await waitFor(() => expect(chart.querySelectorAll('.recharts-line-dot')).toHaveLength(4));
     fireEvent.focus(chart);
