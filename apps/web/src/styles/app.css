@@ -1,6 +1,7 @@
 @import 'tailwindcss' source('../');
 
 @theme {
+  --color-surface: #ffffff;
   --color-stackfolio-gray: #dddedf;
   --color-foreground: #242629;
   --color-border: var(--color-stackfolio-gray);
@@ -9,4 +10,5 @@
   --color-interactive-hover: #e9e9e7;
   --color-interactive-pressed: var(--color-stackfolio-gray);
   --color-nav-foreground: #505458;
+  --color-muted-foreground: #686b70;
 }
