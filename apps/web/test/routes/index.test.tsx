@@ -180,13 +180,57 @@ test('initial valuation loading is replaced by the stack value and snapshot', as
   }
 });
 
+test.each([
+  { scenario: 'no purchases', buyBalances: [] },
+  {
+    scenario: 'a fully sold purchase with unknown cost',
+    buyBalances: [
+      { metal: 'silver', weight: 1, weight_unit: 'ozt', remaining_quantity: '0', remaining_purchase_cost: null },
+    ],
+  },
+])('shows the empty stack summary for $scenario', ({ buyBalances }) => {
+  const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } });
+  client.setQueryData(['inventory', 1, 12], { inventory: [], total: 0 });
+  client.setQueryData(['itemTypes'], []);
+  client.setQueryData(['history', '30D'], { range: '30D', currency: 'USD', points: [] });
+  client.setQueryData(['valuation'], {
+    totalValue: 0,
+    buyBalances,
+    quote: { timestamp: '2026-01-06T20:00:00Z', currency: 'USD', unit: 'toz', prices: { gold: 4000, silver: 42 } },
+  });
+  const Home = Route.options.component!;
+  try {
+    const view = render(
+      <QueryClientProvider client={client}>
+        <Home />
+      </QueryClientProvider>,
+    );
+    const heading = view.getByRole('heading', { level: 1, name: 'Total stack value' });
+    const summary = within(heading.parentElement!.parentElement!);
+    expect(summary.getByText('Your stack is empty.')).toBeDefined();
+    expect(summary.getByText('Add your first purchase to see its estimated value.')).toBeDefined();
+    expect(summary.getByText('USD')).toBeDefined();
+    expect(summary.getByText('$0.00', { selector: 'p' })).toBeDefined();
+    const gainRow = summary.getByText('Unrealized gain/loss').closest('p')!;
+    expect(within(gainRow).getByText('$0.00')).toBeDefined();
+    expect(summary.queryByText(/^Spot price snapshot/)).toBeNull();
+    expect(summary.queryByText(/Actual resale value may differ/)).toBeNull();
+    expect(summary.queryByRole('button', { name: /retry/i })).toBeNull();
+  } finally {
+    cleanup();
+    client.clear();
+  }
+});
+
 test('selecting Jan 6 highlights both points and shows stack value and cost basis in one tooltip', async () => {
   const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } });
   client.setQueryData(['inventory', 1, 12], { inventory: [], total: 0 });
   client.setQueryData(['itemTypes'], []);
   client.setQueryData(['valuation'], {
     totalValue: 42,
-    buyBalances: [],
+    buyBalances: [
+      { metal: 'silver', weight: 1, weight_unit: 'ozt', remaining_quantity: '1', remaining_purchase_cost: '35.00' },
+    ],
     quote: { timestamp: '2026-01-06T20:00:00Z', currency: 'USD', unit: 'toz', prices: { gold: 4000, silver: 42 } },
   });
   client.setQueryData(['history', '30D'], {

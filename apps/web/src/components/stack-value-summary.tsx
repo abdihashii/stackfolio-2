@@ -44,12 +44,15 @@ export function StackValueSummary({ valuationQuery }: StackValueSummaryProps) {
       )
     : null;
 
+  const isEmpty =
+    valuationQuery.isSuccess && !valuationQuery.data.buyBalances.some((buy) => Number(buy.remaining_quantity) > 0);
+
   return (
     <div className="flex min-w-0 flex-col gap-1 pt-5">
       <div className="mb-2 flex min-h-5 items-center justify-between gap-2">
         <h1 className="text-base leading-5 font-medium text-foreground">Total stack value</h1>
         <span className="text-xs text-muted-foreground">
-          {valuationQuery.isPending ? 'USD' : 'USD · Illustrative value'}
+          {valuationQuery.isPending || isEmpty ? 'USD' : 'USD · Illustrative value'}
         </span>
       </div>
       <p className="grid min-h-lh items-center text-4xl font-medium tracking-[-0.045em] wrap-anywhere text-foreground sm:text-[56px] sm:leading-17">
@@ -81,6 +84,11 @@ export function StackValueSummary({ valuationQuery }: StackValueSummaryProps) {
           </>
         ) : valuationQuery.isError ? (
           valuationQuery.error.message
+        ) : isEmpty ? (
+          <>
+            <InfoIcon />
+            Your stack is empty.
+          </>
         ) : (
           `Spot price snapshot · ${snapshotFormatter.format(new Date(valuationQuery.data.quote.timestamp))} UTC`
         )}
@@ -88,6 +96,8 @@ export function StackValueSummary({ valuationQuery }: StackValueSummaryProps) {
       <p className="mt-2 flex items-center gap-1.5 text-[13px] leading-5 text-muted-foreground">
         {valuationQuery.isPending ? (
           'Waiting for holdings and spot prices.'
+        ) : isEmpty ? (
+          'Add your first purchase to see its estimated value.'
         ) : (
           <>
             <InfoIcon />
