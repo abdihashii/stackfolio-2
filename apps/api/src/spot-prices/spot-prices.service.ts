@@ -1,4 +1,5 @@
 import { BadGatewayException, Injectable } from '@nestjs/common';
+import { isDateString } from 'class-validator';
 
 const STACKFOLIO_API_URL = 'https://api.stackfolio.app/api';
 
@@ -24,7 +25,12 @@ export class SpotPricesService {
     if (data === null || typeof data !== 'object') throw new BadGatewayException('Invalid spot prices response.');
     const { timestamp, prices } = data;
 
-    if (typeof timestamp !== 'string' || timestamp === '' || !Number.isFinite(Date.parse(timestamp)))
+    if (
+      typeof timestamp !== 'string' ||
+      !/^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)? ?(?:Z|[+-]\d{2}:?\d{2})$/i.test(timestamp) ||
+      !isDateString(timestamp.slice(0, 10), { strict: true }) ||
+      !Number.isFinite(Date.parse(timestamp))
+    )
       throw new BadGatewayException('Invalid timestamp.');
     if (prices === null || typeof prices !== 'object') throw new BadGatewayException('Invalid spot prices.');
     if (!Number.isFinite(prices.gold) || prices.gold <= 0) throw new BadGatewayException('Invalid gold price.');
@@ -36,7 +42,7 @@ export class SpotPricesService {
       throw new BadGatewayException('Live spot prices unavailable.');
     }
 
-    return data;
+    return { ...data, timestamp: new Date(timestamp).toISOString() };
   }
 
   async getHistoricalSpotPrices(): Promise<HistoricalSpotPrice[]> {

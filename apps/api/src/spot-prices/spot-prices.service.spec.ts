@@ -28,9 +28,14 @@ describe('SpotPricesService', () => {
     await expect(service.getSpotPrices()).rejects.toThrow('Invalid spot prices response.');
   });
 
-  it('accepts a valid response', async () => {
+  it.each([
+    ['2026-01-01T00:00:00.000Z', '2026-01-01T00:00:00.000Z'],
+    ['2025-12-31T18:00:00-06:00', '2026-01-01T00:00:00.000Z'],
+    ['2024-02-29T23:30:00-02:00', '2024-03-01T01:30:00.000Z'],
+    ['2026-12-03 20:00:00 +0000', '2026-12-03T20:00:00.000Z'],
+  ])('returns a canonical UTC quote timestamp for %s', async (timestamp, expectedTimestamp) => {
     const data = {
-      timestamp: '2026-01-01T00:00:00.000Z',
+      timestamp,
       currency: 'USD',
       unit: 'toz',
       prices: {
@@ -42,8 +47,23 @@ describe('SpotPricesService', () => {
 
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify(data), { status: 200 }));
 
-    await expect(service.getSpotPrices()).resolves.toEqual(data);
+    await expect(service.getSpotPrices()).resolves.toEqual({ ...data, timestamp: expectedTimestamp });
   });
+
+  it.each(['2026-12-03T20:00:00', '12-03-2026', '2026-02-30T12:00:00Z', '2025-02-29T23:30:00-02:00'])(
+    'rejects an invalid quote timestamp: %s',
+    async (timestamp) => {
+      const quote = {
+        timestamp,
+        currency: 'USD',
+        unit: 'toz',
+        prices: { gold: 3000, silver: 30 },
+      };
+      vi.spyOn(globalThis, 'fetch').mockResolvedValue(Response.json(quote));
+
+      await expect(service.getSpotPrices()).rejects.toThrow('Invalid timestamp.');
+    },
+  );
 
   it('fetches all daily history and returns prices with missing metals preserved', async () => {
     const prices = [
