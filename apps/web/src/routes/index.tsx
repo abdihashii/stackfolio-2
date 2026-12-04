@@ -52,8 +52,6 @@ function Home() {
 
   return (
     <main className="mx-4 space-y-6 py-8 lg:mx-16">
-      <h1 className="sr-only">Stack</h1>
-
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,74fr)_minmax(0,85fr)] lg:gap-10">
         <StackValueSummary valuationQuery={valuationQuery} />
         <div className="min-w-0 space-y-4 rounded-lg border border-border bg-surface p-5">

@@ -4,9 +4,10 @@ import { expect, spyOn, test } from 'bun:test';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, waitFor, within } from '@testing-library/react';
 
+import type { HistoryResponse } from '../../src/types/inventory.types';
+
 import { Chart } from '../../src/components/chart';
 import { Route } from '../../src/routes/index';
-import type { HistoryResponse } from '../../src/types/inventory.types';
 
 function mockChartBounds() {
   // Happy DOM has no layout. Give the responsive chart a measurable viewport.
@@ -89,7 +90,7 @@ test('purchase correction updates both gains after save and a fresh mount', asyn
       expect(within(summaryRow).getByText('+' + gain)).toBeDefined();
       expect(view.getByText('Unrealized gain/loss: ' + gain)).toBeDefined();
     });
-    expect(view.getByRole('heading', { level: 2, name: 'Total stack value' })).toBeDefined();
+    expect(view.getByRole('heading', { level: 1, name: 'Total stack value' })).toBeDefined();
     expect(view.getByText('$80.00', { selector: 'p' })).toBeDefined();
     const chart = view.getByRole('application');
     await waitFor(() => {
@@ -139,23 +140,37 @@ test('initial valuation loading is replaced by the stack value and snapshot', as
   });
   const Home = Route.options.component!;
   try {
-    const view = render(<QueryClientProvider client={client}><Home /></QueryClientProvider>);
+    const view = render(
+      <QueryClientProvider client={client}>
+        <Home />
+      </QueryClientProvider>,
+    );
     expect(view.getByText('Loading your stack value…')).toBeDefined();
     expect(view.getByText('Waiting for holdings and spot prices.')).toBeDefined();
     expect(view.getByRole('heading', { level: 1, name: 'Total stack value' })).toBeDefined();
     expect(view.getByText('USD')).toBeDefined();
     const gainRow = view.getByText('Unrealized gain/loss').closest('p')!;
-    expect(within(gainRow).getByText('Loading…')).toBeDefined();
+    expect(within(gainRow).getByText('loading...')).toBeDefined();
     expect(view.queryByText(/^Spot price snapshot/)).toBeNull();
 
-    valuation.resolve(Response.json({
-      totalValue: 42,
-      buyBalances: [{ metal: type.metal, weight: type.weight, weight_unit: type.weight_unit, remaining_quantity: '1', remaining_purchase_cost: '35.00' }],
-      quote: { timestamp: '2026-01-06T20:00:00Z', currency: 'USD', unit: 'toz', prices: { gold: 4000, silver: 42 } },
-    }));
+    valuation.resolve(
+      Response.json({
+        totalValue: 42,
+        buyBalances: [
+          {
+            metal: type.metal,
+            weight: type.weight,
+            weight_unit: type.weight_unit,
+            remaining_quantity: '1',
+            remaining_purchase_cost: '35.00',
+          },
+        ],
+        quote: { timestamp: '2026-01-06T20:00:00Z', currency: 'USD', unit: 'toz', prices: { gold: 4000, silver: 42 } },
+      }),
+    );
     expect(await view.findByText('$42.00')).toBeDefined();
     expect(view.getByText(/^Spot price snapshot · 06 Jan 2026(?:,| at) 20:00 UTC$/)).toBeDefined();
-    expect(view.queryByText('Loading…')).toBeNull();
+    expect(view.queryByText('loading...')).toBeNull();
     expect(view.queryByText('Loading your stack value…')).toBeNull();
     expect(view.queryByText('Waiting for holdings and spot prices.')).toBeNull();
   } finally {
@@ -185,7 +200,11 @@ test('selecting Jan 6 highlights both points and shows stack value and cost basi
   const bounds = mockChartBounds();
   const Home = Route.options.component!;
   try {
-    const view = render(<QueryClientProvider client={client}><Home /></QueryClientProvider>);
+    const view = render(
+      <QueryClientProvider client={client}>
+        <Home />
+      </QueryClientProvider>,
+    );
     expect(view.getByText(/^Spot price snapshot · 06 Jan 2026(?:,| at) 20:00 UTC$/)).toBeDefined();
     const chart = view.getByRole('application');
     await waitFor(() => expect(chart.querySelectorAll('.recharts-line-dot')).toHaveLength(4));

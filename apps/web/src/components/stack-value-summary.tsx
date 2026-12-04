@@ -3,7 +3,6 @@ import { UseQueryResult } from '@tanstack/react-query';
 import { fetchValuation } from '@/lib/apis';
 import { calculateBuySpotValue, calculateStackUnrealizedGain, formatUsd } from '@/lib/utils';
 
-import { H2 } from './ui/h2';
 import { InfoIcon } from './ui/icons';
 
 type StackValueSummaryProps = {
@@ -48,8 +47,10 @@ export function StackValueSummary({ valuationQuery }: StackValueSummaryProps) {
   return (
     <div className="flex min-w-0 flex-col gap-1 pt-5">
       <div className="mb-2 flex min-h-5 items-center justify-between gap-2">
-        <H2 size="sm">Total stack value</H2>
-        <span className="text-xs text-muted-foreground">USD · Illustrative value</span>
+        <h1 className="text-base leading-5 font-medium text-foreground">Total stack value</h1>
+        <span className="text-xs text-muted-foreground">
+          {valuationQuery.isPending ? 'USD' : 'USD · Illustrative value'}
+        </span>
       </div>
       <p className="grid min-h-lh items-center text-4xl font-medium tracking-[-0.045em] wrap-anywhere text-foreground sm:text-[56px] sm:leading-17">
         {valuationQuery.isPending ? (
@@ -72,16 +73,27 @@ export function StackValueSummary({ valuationQuery }: StackValueSummaryProps) {
                 : formatSummaryGain(stackUnrealizedGain)}
         </span>
       </p>
-      <p className="mt-4 min-h-lh text-[13px] leading-5 wrap-anywhere text-muted-foreground">
-        {valuationQuery.isPending
-          ? 'Loading your stack value…'
-          : valuationQuery.isError
-            ? valuationQuery.error.message
-            : `Spot price snapshot · ${snapshotFormatter.format(new Date(valuationQuery.data.quote.timestamp))} UTC`}
+      <p className="mt-4 flex min-h-lh items-center gap-1.5 text-[13px] leading-5 wrap-anywhere text-muted-foreground">
+        {valuationQuery.isPending ? (
+          <>
+            <InfoIcon />
+            Loading your stack value…
+          </>
+        ) : valuationQuery.isError ? (
+          valuationQuery.error.message
+        ) : (
+          `Spot price snapshot · ${snapshotFormatter.format(new Date(valuationQuery.data.quote.timestamp))} UTC`
+        )}
       </p>
       <p className="mt-2 flex items-center gap-1.5 text-[13px] leading-5 text-muted-foreground">
-        <InfoIcon />
-        Based on weight, purity, quantity, and spot price. Actual resale value may differ.
+        {valuationQuery.isPending ? (
+          'Waiting for holdings and spot prices.'
+        ) : (
+          <>
+            <InfoIcon />
+            Based on weight, purity, quantity, and spot price. Actual resale value may differ.
+          </>
+        )}
       </p>
     </div>
   );
