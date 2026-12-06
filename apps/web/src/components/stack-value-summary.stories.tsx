@@ -1,6 +1,9 @@
-import preview from '../../.storybook/preview';
 import { skipToken, useQuery } from '@tanstack/react-query';
+import { expect, fn } from 'storybook/test';
+
 import type { fetchValuation } from '@/lib/apis';
+
+import preview from '../../.storybook/preview';
 import { StackValueSummary } from './stack-value-summary';
 
 type Valuation = Awaited<ReturnType<typeof fetchValuation>>;
@@ -40,3 +43,24 @@ export const Populated = meta.story({
 });
 export const Loading = meta.story({ render: () => <SummaryPreview /> });
 export const Empty = meta.story({ render: () => <SummaryPreview valuation={empty} /> });
+const unavailableValuation = fn(async (): Promise<Valuation> => {
+  throw new Error('Could not fetch valuation.');
+});
+
+export const Unavailable = meta.story({
+  render: function UnavailablePreview() {
+    const valuationQuery = useQuery<Valuation>({
+      queryKey: ['storybook-valuation', 'unavailable'],
+      queryFn: unavailableValuation,
+      retry: false,
+    });
+    return <StackValueSummary valuationQuery={valuationQuery} />;
+  },
+  play: async ({ canvas, userEvent }) => {
+    const retry = await canvas.findByRole('button', { name: 'Retry' });
+    const attempts = unavailableValuation.mock.calls.length;
+    await userEvent.click(retry);
+    await expect(await canvas.findByText("We couldn't load your stack value.")).toBeVisible();
+    await expect(unavailableValuation).toHaveBeenCalledTimes(attempts + 1);
+  },
+});
