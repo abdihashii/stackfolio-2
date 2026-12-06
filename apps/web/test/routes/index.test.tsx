@@ -231,6 +231,66 @@ test('retries an initial valuation failure with holdings loaded and recovers in 
   }
 });
 
+test('the holdings list owns the single Retry when both holdings and valuation initially fail', async () => {
+  const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity, retry: false } } });
+  const type = { id: 'round', name: 'Silver round', metal: 'silver', weight: 1, weight_unit: 'ozt', purity: 1 };
+  const item = { id: 'coin', item_type: type, quantity: 1, acquisition_date: '2026-01-05', created_at: '2026-01-05' };
+  client.setQueryData(['itemTypes'], [type]);
+  client.setQueryData(['history', '30D'], { range: '30D', currency: 'USD', points: [] });
+
+  let inventoryAttempts = 0;
+  let valuationAttempts = 0;
+  const browser: { fetch: (input: RequestInfo | URL) => Promise<Response> } = globalThis;
+  const fetchSpy = spyOn(browser, 'fetch').mockImplementation(async (url) => {
+    if (String(url).endsWith('/inventory?page=1&limit=12')) {
+      if (++inventoryAttempts === 1) return Response.json({ message: 'Could not load inventory.' }, { status: 503 });
+      return Response.json({ inventory: [item], total: 1 });
+    }
+    if (String(url).endsWith('/inventory/valuation')) {
+      if (++valuationAttempts === 1) return new Response(null, { status: 503 });
+      return Response.json({
+        totalValue: 42,
+        buyBalances: [{ ...type, remaining_quantity: '1', remaining_purchase_cost: '35.00' }],
+        quote: { timestamp: '2026-01-06T20:00:00Z', currency: 'USD', unit: 'toz', prices: { gold: 4000, silver: 42 } },
+      });
+    }
+    throw new Error('Unexpected request ' + url);
+  });
+  const Home = Route.options.component!;
+  try {
+    const view = render(
+      <QueryClientProvider client={client}>
+        <Home />
+      </QueryClientProvider>,
+    );
+    const heading = view.getByRole('heading', { level: 1, name: 'Total stack value' });
+    const summary = within(heading.parentElement!.parentElement!);
+    expect(await summary.findByText('Your holdings are needed to calculate this estimate.')).toBeDefined();
+    expect(summary.getByText('Retry loading your stack below.')).toBeDefined();
+    expect(summary.getAllByText('Unavailable')).toHaveLength(2);
+    expect(summary.queryByText(/^Spot price snapshot/)).toBeNull();
+    expect(summary.queryByRole('button', { name: /^retry$/i })).toBeNull();
+    const holdingsError = await view.findByText('Could not load inventory.');
+    const retry = within(holdingsError.parentElement!).getByRole('button', { name: /^retry$/i });
+    expect(view.getByRole('button', { name: /^retry$/i })).toBe(retry);
+    expect(inventoryAttempts).toBe(1);
+    expect(valuationAttempts).toBe(1);
+
+    fireEvent.click(retry);
+    expect(await view.findByRole('button', { name: 'manage' })).toBeDefined();
+    expect(await summary.findByText('$42.00')).toBeDefined();
+    expect(summary.getByText(/^Spot price snapshot · 06 Jan 2026(?:,| at) 20:00 UTC$/)).toBeDefined();
+    expect(view.queryByRole('button', { name: /^retry$/i })).toBeNull();
+    expect(inventoryAttempts).toBe(2);
+    expect(valuationAttempts).toBe(2);
+    expect(fetchSpy).toHaveBeenCalledTimes(4);
+  } finally {
+    cleanup();
+    client.clear();
+    fetchSpy.mockRestore();
+  }
+});
+
 test.each([
   { scenario: 'no purchases', buyBalances: [] },
   {
