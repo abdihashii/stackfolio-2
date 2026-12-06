@@ -14,3 +14,37 @@ export function InfoIcon() {
     </svg>
   );
 }
+
+export function WarningIcon() {
+  return (
+    <svg
+      aria-hidden="true"
+      className="size-4 shrink-0"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="#505458"
+      strokeWidth="1.75"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M12 3 2 20h20zM12 9v5m0 2v1" />
+    </svg>
+  );
+}
+
+export function RetryIcon() {
+  return (
+    <svg
+      aria-hidden="true"
+      className="size-4 shrink-0"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.75"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M3 4v6h6M4 10a8 8 0 1 1 0 6" />
+    </svg>
+  );
+}

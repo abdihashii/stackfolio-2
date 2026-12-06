@@ -209,7 +209,7 @@ test('retries an initial valuation failure with holdings loaded and recovers in 
     );
     const heading = view.getByRole('heading', { level: 1, name: 'Total stack value' });
     const summary = within(heading.parentElement!.parentElement!);
-    const status = 'We couldn’t load your stack value.';
+    const status = "We couldn't load your stack value.";
     expect(await summary.findByText(status)).toBeDefined();
     expect(summary.getByText('Try again to load the holdings and prices needed for this estimate.')).toBeDefined();
     expect(summary.getByText('USD')).toBeDefined();

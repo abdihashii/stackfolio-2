@@ -3,7 +3,7 @@ import { UseQueryResult } from '@tanstack/react-query';
 import { fetchValuation } from '@/lib/apis';
 import { calculateBuySpotValue, calculateStackUnrealizedGain, formatUsd } from '@/lib/utils';
 
-import { InfoIcon } from './ui/icons';
+import { InfoIcon, RetryIcon, WarningIcon } from './ui/icons';
 
 type StackValueSummaryProps = {
   valuationQuery: UseQueryResult<Awaited<ReturnType<typeof fetchValuation>>, Error>;
@@ -52,7 +52,7 @@ export function StackValueSummary({ valuationQuery }: StackValueSummaryProps) {
       <div className="mb-2 flex min-h-5 items-center justify-between gap-2">
         <h1 className="text-base leading-5 font-medium text-foreground">Total stack value</h1>
         <span className="text-xs text-muted-foreground">
-          {valuationQuery.isPending || isEmpty ? 'USD' : 'USD · Illustrative value'}
+          {valuationQuery.isPending || valuationQuery.isLoadingError || isEmpty ? 'USD' : 'USD · Illustrative value'}
         </span>
       </div>
       <p className="grid min-h-lh items-center text-4xl font-medium tracking-[-0.045em] wrap-anywhere text-foreground sm:text-[56px] sm:leading-17">
@@ -82,6 +82,11 @@ export function StackValueSummary({ valuationQuery }: StackValueSummaryProps) {
             <InfoIcon />
             Loading your stack value…
           </>
+        ) : valuationQuery.isLoadingError ? (
+          <>
+            <WarningIcon />
+            We couldn't load your stack value.
+          </>
         ) : valuationQuery.isError ? (
           valuationQuery.error.message
         ) : isEmpty ? (
@@ -96,6 +101,8 @@ export function StackValueSummary({ valuationQuery }: StackValueSummaryProps) {
       <p className="mt-2 flex items-center gap-1.5 text-[13px] leading-5 text-muted-foreground">
         {valuationQuery.isPending ? (
           'Waiting for holdings and spot prices.'
+        ) : valuationQuery.isLoadingError ? (
+          'Try again to load the holdings and prices needed for this estimate.'
         ) : isEmpty ? (
           'Add your first purchase to see its estimated value.'
         ) : (
@@ -105,6 +112,16 @@ export function StackValueSummary({ valuationQuery }: StackValueSummaryProps) {
           </>
         )}
       </p>
+      {valuationQuery.isLoadingError && (
+        <button
+          type="button"
+          className="inline-flex min-h-11 items-center gap-1.5 self-start text-sm text-foreground underline"
+          onClick={() => valuationQuery.refetch()}
+        >
+          <RetryIcon />
+          Retry
+        </button>
+      )}
     </div>
   );
 }
