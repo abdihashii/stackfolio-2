@@ -53,7 +53,7 @@ function Home() {
   return (
     <main className="mx-4 space-y-6 py-8 lg:mx-16">
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,74fr)_minmax(0,85fr)] lg:gap-10">
-        <StackValueSummary valuationQuery={valuationQuery} />
+        <StackValueSummary valuationQuery={valuationQuery} holdingsLoadFailed={inventoryQuery.isLoadingError} />
         <div className="min-w-0 space-y-4 rounded-lg border border-border bg-surface p-5">
           <fieldset className="flex gap-1">
             <legend>Chart range</legend>
@@ -121,7 +121,10 @@ function Home() {
             <button
               type="button"
               className="rounded-md bg-gray-900 px-4 py-2 font-semibold text-white hover:cursor-pointer hover:bg-gray-800 disabled:cursor-not-allowed disabled:opacity-50"
-              onClick={() => inventoryQuery.refetch()}
+              onClick={() => {
+                inventoryQuery.refetch();
+                if (inventoryQuery.isLoadingError && valuationQuery.isLoadingError) valuationQuery.refetch();
+              }}
             >
               retry
             </button>

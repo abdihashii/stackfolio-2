@@ -1,4 +1,5 @@
 import { UseQueryResult } from '@tanstack/react-query';
+import { useState } from 'react';
 
 import { fetchValuation } from '@/lib/apis';
 import { calculateBuySpotValue, calculateStackUnrealizedGain, formatUsd } from '@/lib/utils';
@@ -6,6 +7,7 @@ import { calculateBuySpotValue, calculateStackUnrealizedGain, formatUsd } from '
 import { InfoIcon, RetryIcon, WarningIcon } from './ui/icons';
 
 type StackValueSummaryProps = {
+  holdingsLoadFailed?: boolean;
   valuationQuery: UseQueryResult<Awaited<ReturnType<typeof fetchValuation>>, Error>;
 };
 
@@ -24,7 +26,9 @@ const snapshotFormatter = new Intl.DateTimeFormat('en-GB', {
   timeZone: 'UTC',
 });
 
-export function StackValueSummary({ valuationQuery }: StackValueSummaryProps) {
+export function StackValueSummary({ valuationQuery, holdingsLoadFailed = false }: StackValueSummaryProps) {
+  const [retriedFromSummary, setRetriedFromSummary] = useState(false);
+  const retryPending = retriedFromSummary && valuationQuery.isPending;
   const stackUnrealizedGain = valuationQuery.isSuccess
     ? calculateStackUnrealizedGain(
         valuationQuery.data.buyBalances.map((buyBalance) => {
@@ -76,7 +80,7 @@ export function StackValueSummary({ valuationQuery }: StackValueSummaryProps) {
                 : formatSummaryGain(stackUnrealizedGain)}
         </span>
       </p>
-      <p className="mt-4 flex min-h-lh items-center gap-1.5 text-[13px] leading-5 wrap-anywhere text-muted-foreground">
+      <p aria-live="polite" className="mt-4 flex min-h-lh items-center gap-1.5 text-[13px] leading-5 wrap-anywhere text-muted-foreground">
         {valuationQuery.isPending ? (
           <>
             <InfoIcon />
@@ -85,7 +89,9 @@ export function StackValueSummary({ valuationQuery }: StackValueSummaryProps) {
         ) : valuationQuery.isLoadingError ? (
           <>
             <WarningIcon />
-            We couldn't load your stack value.
+            {holdingsLoadFailed
+              ? 'Your holdings are needed to calculate this estimate.'
+              : "We couldn't load your stack value."}
           </>
         ) : valuationQuery.isError ? (
           valuationQuery.error.message
@@ -102,7 +108,11 @@ export function StackValueSummary({ valuationQuery }: StackValueSummaryProps) {
         {valuationQuery.isPending ? (
           'Waiting for holdings and spot prices.'
         ) : valuationQuery.isLoadingError ? (
-          'Try again to load the holdings and prices needed for this estimate.'
+          holdingsLoadFailed ? (
+            'Retry loading your stack below.'
+          ) : (
+            'Try again to load the holdings and prices needed for this estimate.'
+          )
         ) : isEmpty ? (
           'Add your first purchase to see its estimated value.'
         ) : (
@@ -112,11 +122,16 @@ export function StackValueSummary({ valuationQuery }: StackValueSummaryProps) {
           </>
         )}
       </p>
-      {valuationQuery.isLoadingError && (
+      {(valuationQuery.isLoadingError || retryPending) && !holdingsLoadFailed && (
         <button
           type="button"
           className="inline-flex min-h-11 items-center gap-1.5 self-start text-sm text-foreground underline"
-          onClick={() => valuationQuery.refetch()}
+          aria-disabled={retryPending}
+          onClick={() => {
+            if (retryPending) return;
+            setRetriedFromSummary(true);
+            valuationQuery.refetch();
+          }}
         >
           <RetryIcon />
           Retry

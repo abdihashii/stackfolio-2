@@ -188,12 +188,14 @@ test('retries an initial valuation failure with holdings loaded and recovers in 
   client.setQueryData(['itemTypes'], [type]);
   client.setQueryData(['history', '30D'], { range: '30D', currency: 'USD', points: [] });
 
+  const slowRetry = Promise.withResolvers<Response>();
   let attempts = 0;
   const browser: { fetch: (input: RequestInfo | URL) => Promise<Response> } = globalThis;
   const fetchSpy = spyOn(browser, 'fetch').mockImplementation(async (url) => {
     if (!String(url).endsWith('/inventory/valuation')) throw new Error('Unexpected request ' + url);
     attempts++;
     if (attempts === 1) return new Response(null, { status: 503 });
+    if (attempts === 2) return slowRetry.promise;
     return Response.json({
       totalValue: 42,
       buyBalances: [{ ...type, remaining_quantity: '1', remaining_purchase_cost: '35.00' }],
@@ -217,13 +219,25 @@ test('retries an initial valuation failure with holdings loaded and recovers in 
     expect(summary.queryByText(/^Spot price snapshot/)).toBeNull();
     expect(attempts).toBe(1);
 
-    fireEvent.click(summary.getByRole('button', { name: 'Retry' }));
+    const retry = summary.getByRole('button', { name: 'Retry' });
+    retry.focus();
+    fireEvent.click(retry);
+    expect(await summary.findByText('Loading your stack value…')).toBeDefined();
+    expect(document.activeElement === retry).toBe(true);
+    expect(retry.getAttribute('aria-disabled')).toBe('true');
+    fireEvent.click(retry);
+    expect(attempts).toBe(2);
+    slowRetry.resolve(new Response(null, { status: 503 }));
+    expect((await summary.findByText(status)).getAttribute('aria-live')).toBe('polite');
+    expect(document.activeElement === retry).toBe(true);
+
+    fireEvent.click(retry);
     expect(await summary.findByText('$42.00')).toBeDefined();
     expect(summary.getByText(/^Spot price snapshot · 06 Jan 2026(?:,| at) 20:00 UTC$/)).toBeDefined();
     expect(summary.queryByText(status)).toBeNull();
     expect(summary.queryByRole('button', { name: 'Retry' })).toBeNull();
-    expect(attempts).toBe(2);
-    expect(fetchSpy).toHaveBeenCalledTimes(2);
+    expect(attempts).toBe(3);
+    expect(fetchSpy).toHaveBeenCalledTimes(3);
   } finally {
     cleanup();
     client.clear();
@@ -284,6 +298,43 @@ test('the holdings list owns the single Retry when both holdings and valuation i
     expect(inventoryAttempts).toBe(2);
     expect(valuationAttempts).toBe(2);
     expect(fetchSpy).toHaveBeenCalledTimes(4);
+  } finally {
+    cleanup();
+    client.clear();
+    fetchSpy.mockRestore();
+  }
+});
+
+test('retrying a failed holdings refresh leaves valuation retry with the summary', async () => {
+  const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity, retry: false } } });
+  client.setQueryData(['inventory', 1, 12], { inventory: [], total: 0 });
+  await client.invalidateQueries({ queryKey: ['inventory'] });
+  client.setQueryData(['itemTypes'], []);
+  client.setQueryData(['history', '30D'], { range: '30D', currency: 'USD', points: [] });
+  const browser: { fetch: (input: RequestInfo | URL) => Promise<Response> } = globalThis;
+  let inventoryAttempts = 0;
+  let valuationAttempts = 0;
+  const fetchSpy = spyOn(browser, 'fetch').mockImplementation(async (url) => {
+    if (String(url).endsWith('/inventory/valuation')) {
+      valuationAttempts++;
+      return new Response(null, { status: 503 });
+    }
+    if (String(url).endsWith('/inventory?page=1&limit=12')) {
+      if (++inventoryAttempts === 1) return Response.json({ message: 'Holdings refresh failed.' }, { status: 503 });
+      return Response.json({ inventory: [], total: 0 });
+    }
+    throw new Error('Unexpected request ' + url);
+  });
+  const Home = Route.options.component!;
+  try {
+    const view = render(<QueryClientProvider client={client}><Home /></QueryClientProvider>);
+    await view.findByText("We couldn't load your stack value.");
+    const error = await view.findByText('Holdings refresh failed.');
+    fireEvent.click(within(error.parentElement!).getByRole('button', { name: /^retry$/i }));
+    await waitFor(() => expect(client.getQueryState(['inventory', 1, 12])?.status).toBe('success'));
+    expect(view.getByRole('button', { name: 'Retry' })).toBeDefined();
+    expect(inventoryAttempts).toBe(2);
+    expect(valuationAttempts).toBe(1);
   } finally {
     cleanup();
     client.clear();
