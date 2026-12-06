@@ -180,6 +180,57 @@ test('initial valuation loading is replaced by the stack value and snapshot', as
   }
 });
 
+test('retries an initial valuation failure with holdings loaded and recovers in place', async () => {
+  const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity, retry: false } } });
+  const type = { id: 'round', name: 'Silver round', metal: 'silver', weight: 1, weight_unit: 'ozt', purity: 1 };
+  const item = { id: 'coin', item_type: type, quantity: 1, acquisition_date: '2026-01-05', created_at: '2026-01-05' };
+  client.setQueryData(['inventory', 1, 12], { inventory: [item], total: 1 });
+  client.setQueryData(['itemTypes'], [type]);
+  client.setQueryData(['history', '30D'], { range: '30D', currency: 'USD', points: [] });
+
+  let attempts = 0;
+  const browser: { fetch: (input: RequestInfo | URL) => Promise<Response> } = globalThis;
+  const fetchSpy = spyOn(browser, 'fetch').mockImplementation(async (url) => {
+    if (!String(url).endsWith('/inventory/valuation')) throw new Error('Unexpected request ' + url);
+    attempts++;
+    if (attempts === 1) return new Response(null, { status: 503 });
+    return Response.json({
+      totalValue: 42,
+      buyBalances: [{ ...type, remaining_quantity: '1', remaining_purchase_cost: '35.00' }],
+      quote: { timestamp: '2026-01-06T20:00:00Z', currency: 'USD', unit: 'toz', prices: { gold: 4000, silver: 42 } },
+    });
+  });
+  const Home = Route.options.component!;
+  try {
+    const view = render(
+      <QueryClientProvider client={client}>
+        <Home />
+      </QueryClientProvider>,
+    );
+    const heading = view.getByRole('heading', { level: 1, name: 'Total stack value' });
+    const summary = within(heading.parentElement!.parentElement!);
+    const status = 'We couldn’t load your stack value.';
+    expect(await summary.findByText(status)).toBeDefined();
+    expect(summary.getByText('Try again to load the holdings and prices needed for this estimate.')).toBeDefined();
+    expect(summary.getByText('USD')).toBeDefined();
+    expect(summary.getAllByText('Unavailable')).toHaveLength(2);
+    expect(summary.queryByText(/^Spot price snapshot/)).toBeNull();
+    expect(attempts).toBe(1);
+
+    fireEvent.click(summary.getByRole('button', { name: 'Retry' }));
+    expect(await summary.findByText('$42.00')).toBeDefined();
+    expect(summary.getByText(/^Spot price snapshot · 06 Jan 2026(?:,| at) 20:00 UTC$/)).toBeDefined();
+    expect(summary.queryByText(status)).toBeNull();
+    expect(summary.queryByRole('button', { name: 'Retry' })).toBeNull();
+    expect(attempts).toBe(2);
+    expect(fetchSpy).toHaveBeenCalledTimes(2);
+  } finally {
+    cleanup();
+    client.clear();
+    fetchSpy.mockRestore();
+  }
+});
+
 test.each([
   { scenario: 'no purchases', buyBalances: [] },
   {
