@@ -65,6 +65,19 @@ describe('SpotPricesService', () => {
     },
   );
 
+  it('preserves gold when silver is omitted', async () => {
+    const quote = {
+      timestamp: '2026-01-01T00:00:00.000Z',
+      currency: 'USD',
+      unit: 'toz',
+      prices: { gold: 3_000 },
+      source: 'database',
+    };
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(Response.json(quote));
+
+    await expect(service.getSpotPrices()).resolves.toStrictEqual(quote);
+  });
+
   it('fetches all daily history and returns prices with missing metals preserved', async () => {
     const prices = [
       { ts: 1767225600, gold: 3_000, silver: 30 },
