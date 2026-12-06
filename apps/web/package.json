@@ -8,7 +8,9 @@
     "lint": "oxlint src/",
     "lint:fix": "oxlint --fix src/",
     "dev": "vite dev",
-    "build": "vite build"
+    "build": "vite build",
+    "storybook": "storybook dev -p 6006",
+    "build-storybook": "storybook build"
   },
   "dependencies": {
     "@hookform/resolvers": "^7.0.1",
@@ -26,13 +28,26 @@
     "tailwindcss": "^4.3.3"
   },
   "devDependencies": {
+    "@chromatic-com/storybook": "latest",
     "@happy-dom/global-registrator": "^21.0.4",
+    "@storybook/addon-a11y": "^11.0.2",
+    "@storybook/addon-docs": "^11.0.2",
+    "@storybook/addon-vitest": "^11.0.2",
+    "@storybook/tanstack-react": "^11.0.2",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/react": "^16.3.3",
     "@types/node": "^26.6.5",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
+    "@typescript/native": "npm:typescript@^7.0.2",
     "@vitejs/plugin-react": "^6.1.2",
-    "vite": "^8.3.5"
+    "@vitest/browser-playwright": "latest",
+    "@vitest/coverage-v8": "latest",
+    "playwright": "latest",
+    "react-docgen": "^8.0.2",
+    "storybook": "^11.0.2",
+    "typescript": "npm:@typescript/typescript6@^6.0.2",
+    "vite": "^8.3.5",
+    "vitest": "latest"
   }
 }

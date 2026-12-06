@@ -21,3 +21,6 @@ report.[0-9]_.[0-9]_.[0-9]_.[0-9]_.json
 
 # tanstack
 .tanstack
+
+*storybook.log
+storybook-static
