@@ -84,7 +84,9 @@ describe('InventoryService', () => {
             manager: {
               transaction: (isolation: string, read: (manager: unknown) => Promise<unknown>) => {
                 expect(isolation).toBe('REPEATABLE READ');
-                return read({ getRepository: () => ({ findAndCount: findAndCountMock, createQueryBuilder: salesQueryBuilderMock }) });
+                return read({
+                  getRepository: () => ({ findAndCount: findAndCountMock, createQueryBuilder: salesQueryBuilderMock }),
+                });
               },
             },
             createQueryBuilder: createQueryBuilderMock,
@@ -186,6 +188,51 @@ describe('InventoryService', () => {
     expect(result.totalValue).toBeCloseTo(2665.795, 6);
     expect(result.quote).toEqual(quote);
     expect(getSpotPricesMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('values a gold-only stack when silver is omitted', async () => {
+    const quote = {
+      timestamp: '2026-01-01T00:00:00.000Z',
+      currency: 'USD',
+      unit: 'toz',
+      prices: { gold: 3_000 },
+    };
+    getSpotPricesMock.mockResolvedValueOnce(quote);
+    getRawManyMock
+      .mockResolvedValueOnce([
+        { metal: 'gold', weight_unit: 'ozt', weight: 0.5, remaining_quantity: '1', remaining_purchase_cost: '1200' },
+      ])
+      .mockResolvedValueOnce([{ metal: 'gold', total_ozt: 0.5 }]);
+
+    const result = await service.getValuation();
+
+    expect(result.totalValue).toBe(1_500);
+    expect(result.quote).toStrictEqual(quote);
+  });
+
+  it('returns the known subtotal when held silver is unpriced', async () => {
+    getSpotPricesMock.mockResolvedValueOnce({
+      timestamp: '2026-01-01T00:00:00.000Z',
+      currency: 'USD',
+      unit: 'toz',
+      prices: { gold: 3_000 },
+    });
+    const buyBalances = [
+      { metal: 'gold', weight_unit: 'ozt', weight: 0.5, remaining_quantity: '1', remaining_purchase_cost: '1200' },
+      { metal: 'silver', weight_unit: 'ozt', weight: 1, remaining_quantity: '1', remaining_purchase_cost: '30' },
+    ];
+    getRawManyMock.mockResolvedValueOnce(buyBalances).mockResolvedValueOnce([
+      { metal: 'gold', total_ozt: 0.5 },
+      { metal: 'silver', total_ozt: 1 },
+    ]);
+
+    const result = await service.getValuation();
+
+    expect(result).toMatchObject({
+      totalValue: null,
+      knownValue: 1_500,
+      excludedHoldings: { silver: 1 },
+    });
   });
 
   it('should return zero value for empty inventory with an available quote', async () => {
@@ -448,9 +495,14 @@ describe('InventoryService', () => {
         lock: { mode: 'pessimistic_write' },
       });
       expect(salesWhereMock).toHaveBeenCalledExactlyOnceWith('buy.id = :buyId', { buyId: 'buy-id' });
-      expect(salesJoinMock).toHaveBeenCalledWith(Transaction, 'sale', 'sale.buy_id = buy.id AND sale.type = :saleType', {
-        saleType: 'sell',
-      });
+      expect(salesJoinMock).toHaveBeenCalledWith(
+        Transaction,
+        'sale',
+        'sale.buy_id = buy.id AND sale.type = :saleType',
+        {
+          saleType: 'sell',
+        },
+      );
       expect(updateMock).toHaveBeenCalledExactlyOnceWith('sale-id', {
         quantity,
         effective_date: '2020-01-15',

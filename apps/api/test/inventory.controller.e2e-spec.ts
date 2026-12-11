@@ -72,3 +72,56 @@ it('persists a corrected cost in ledger and valuation while preserving fixed-quo
     }
   }
 });
+
+it('counts each unpriced held item once in a partial valuation', async () => {
+  const schema = 'partial_' + randomUUID().replaceAll('-', '');
+  const today = new Date().toISOString().slice(0, 10);
+  const quote = { timestamp: new Date().toISOString(), currency: 'USD', unit: 'toz', prices: { gold: 3_000 } };
+  if (databaseOptions.type !== 'postgres') throw new Error('Schema isolation requires Postgres');
+  const module = await Test.createTestingModule({
+    imports: [TypeOrmModule.forRoot({ ...databaseOptions, schema, synchronize: false }), InventoryModule],
+  }).overrideProvider(SpotPricesService).useValue({
+    getSpotPrices: async () => quote,
+    getHistoricalSpotPrices: async () => [],
+  }).compile();
+  const app = module.createNestApplication();
+  app.useGlobalPipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true }));
+  const db = app.get(DataSource);
+  try {
+    await db.query(`CREATE SCHEMA "${schema}"`);
+    await db.synchronize();
+    await app.init();
+    const http = request(app.getHttpServer());
+    const types = db.getRepository(ItemType);
+    // Items are one per item type, so each distinct holding needs its own type.
+    const addType = (name: string, metal: 'gold' | 'silver', weight: number) =>
+      types.save({ name, metal, weight, weight_unit: 'ozt' as const, purity: 1 });
+    const gold = await addType('Gold coin', 'gold', 0.5);
+    const multiLot = await addType('Silver coin', 'silver', 1);
+    const singleLot = await addType('Silver bar', 'silver', 10);
+    const soldOut = await addType('Silver round', 'silver', 0.1);
+    const buy = (item_type_id: string, quantity = 1) =>
+      http.post('/inventory').send({ item_type_id, acquisition_date: today, quantity, total_paid: '10.00' }).expect(201);
+
+    await buy(gold.id);
+    // A repeat buy adds a second lot to the same item.
+    await buy(multiLot.id);
+    await buy(multiLot.id);
+    await buy(singleLot.id);
+    const { body: sold } = await buy(soldOut.id, 3);
+    const ledger = `/inventory/${sold.id}/transactions`;
+    const buyId = (await http.get(ledger).expect(200)).body.transactions[0].id;
+    for (let i = 0; i < 3; i++) {
+      await http.post(`/inventory/${sold.id}/sales`).send({ buy_id: buyId, quantity: 1, sale_date: today }).expect(201);
+    }
+
+    const { body } = await http.get('/inventory/valuation').expect(200);
+    expect(body).toMatchObject({ totalValue: null, knownValue: 1_500, excludedHoldings: { silver: 2 } });
+  } finally {
+    try {
+      await db.query(`DROP SCHEMA IF EXISTS "${schema}" CASCADE`);
+    } finally {
+      await app.close();
+    }
+  }
+});

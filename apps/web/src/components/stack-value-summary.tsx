@@ -28,25 +28,36 @@ const snapshotFormatter = new Intl.DateTimeFormat('en-GB', {
 
 export function StackValueSummary({ valuationQuery, holdingsLoadFailed = false }: StackValueSummaryProps) {
   const [retriedFromSummary, setRetriedFromSummary] = useState(false);
-  const retryPending = retriedFromSummary && valuationQuery.isPending;
-  const stackUnrealizedGain = valuationQuery.isSuccess
-    ? calculateStackUnrealizedGain(
-        valuationQuery.data.buyBalances.map((buyBalance) => {
-          const spotPrice = valuationQuery.data.quote.prices[buyBalance.metal];
+  const partial = valuationQuery.data?.totalValue === null ? valuationQuery.data : undefined;
+  const retryPending =
+    (retriedFromSummary && valuationQuery.isPending) || (partial !== undefined && valuationQuery.isFetching);
+  const hasEstimate =
+    partial &&
+    partial.buyBalances.some(
+      (buy) => Number(buy.remaining_quantity) > 0 && partial.quote.prices[buy.metal] !== undefined,
+    );
+  const stackUnrealizedGain =
+    valuationQuery.isSuccess && !partial
+      ? calculateStackUnrealizedGain(
+          valuationQuery.data.buyBalances.map((buyBalance) => {
+            const spotPrice = valuationQuery.data.quote.prices[buyBalance.metal];
 
-          return {
-            remaining_quantity: Number(buyBalance.remaining_quantity),
-            remaining_purchase_cost: buyBalance.remaining_purchase_cost,
-            spotValue: calculateBuySpotValue(
-              buyBalance.weight_unit,
-              buyBalance.weight,
-              Number(buyBalance.remaining_quantity),
-              spotPrice,
-            ),
-          };
-        }),
-      )
-    : null;
+            return {
+              remaining_quantity: Number(buyBalance.remaining_quantity),
+              remaining_purchase_cost: buyBalance.remaining_purchase_cost,
+              spotValue:
+                spotPrice === undefined
+                  ? null
+                  : calculateBuySpotValue(
+                      buyBalance.weight_unit,
+                      buyBalance.weight,
+                      Number(buyBalance.remaining_quantity),
+                      spotPrice,
+                    ),
+            };
+          }),
+        )
+      : null;
 
   const isEmpty =
     valuationQuery.isSuccess && !valuationQuery.data.buyBalances.some((buy) => Number(buy.remaining_quantity) > 0);
@@ -54,15 +65,29 @@ export function StackValueSummary({ valuationQuery, holdingsLoadFailed = false }
   return (
     <div className="flex min-w-0 flex-col gap-1 pt-5">
       <div className="mb-2 flex min-h-5 items-center justify-between gap-2">
-        <h1 className="text-base leading-5 font-medium text-foreground">Total stack value</h1>
+        <h1 className="text-base leading-5 font-medium text-foreground">
+          {hasEstimate ? 'Known stack value' : 'Total stack value'}
+        </h1>
         <span className="text-xs text-muted-foreground">
-          {valuationQuery.isPending || valuationQuery.isLoadingError || isEmpty ? 'USD' : 'USD · Illustrative value'}
+          {partial
+            ? hasEstimate
+              ? 'USD · Partial estimate'
+              : 'USD'
+            : valuationQuery.isPending || valuationQuery.isLoadingError || isEmpty
+              ? 'USD'
+              : 'USD · Illustrative value'}
         </span>
       </div>
       <p className="grid min-h-lh items-center text-4xl font-medium tracking-[-0.045em] wrap-anywhere text-foreground sm:text-[56px] sm:leading-17">
         {valuationQuery.isPending ? (
           <span aria-hidden="true" className="h-12 max-h-lh w-75 max-w-full rounded bg-stackfolio-gray" />
-        ) : valuationQuery.isError ? (
+        ) : partial ? (
+          hasEstimate ? (
+            formatUsd(partial.knownValue)
+          ) : (
+            'Unavailable'
+          )
+        ) : valuationQuery.isError || valuationQuery.data.totalValue === null ? (
           'Unavailable'
         ) : (
           formatUsd(valuationQuery.data.totalValue)
@@ -80,7 +105,10 @@ export function StackValueSummary({ valuationQuery, holdingsLoadFailed = false }
                 : formatSummaryGain(stackUnrealizedGain)}
         </span>
       </p>
-      <p aria-live="polite" className="mt-4 flex min-h-lh items-center gap-1.5 text-[13px] leading-5 wrap-anywhere text-muted-foreground">
+      <p
+        aria-live="polite"
+        className="mt-4 flex min-h-lh items-center gap-1.5 text-[13px] leading-5 wrap-anywhere text-muted-foreground"
+      >
         {valuationQuery.isPending ? (
           <>
             <InfoIcon />
@@ -93,6 +121,12 @@ export function StackValueSummary({ valuationQuery, holdingsLoadFailed = false }
               ? 'Your holdings are needed to calculate this estimate.'
               : "We couldn't load your stack value."}
           </>
+        ) : partial && valuationQuery.isRefetchError ? (
+          <>
+            <WarningIcon />
+            Refresh failed. {hasEstimate ? 'Previous gold snapshot' : 'Previous snapshot'} ·{' '}
+            {snapshotFormatter.format(new Date(partial.quote.timestamp))} UTC
+          </>
         ) : valuationQuery.isError ? (
           valuationQuery.error.message
         ) : isEmpty ? (
@@ -101,7 +135,7 @@ export function StackValueSummary({ valuationQuery, holdingsLoadFailed = false }
             Your stack is empty.
           </>
         ) : (
-          `Spot price snapshot · ${snapshotFormatter.format(new Date(valuationQuery.data.quote.timestamp))} UTC`
+          `${hasEstimate ? 'Gold snapshot' : 'Spot price snapshot'} · ${snapshotFormatter.format(new Date(valuationQuery.data.quote.timestamp))} UTC`
         )}
       </p>
       <p className="mt-2 flex items-center gap-1.5 text-[13px] leading-5 text-muted-foreground">
@@ -113,6 +147,13 @@ export function StackValueSummary({ valuationQuery, holdingsLoadFailed = false }
           ) : (
             'Try again to load the holdings and prices needed for this estimate.'
           )
+        ) : partial ? (
+          <>
+            <WarningIcon />
+            Silver price unavailable. Excludes {partial.excludedHoldings.silver} silver{' '}
+            {partial.excludedHoldings.silver === 1 ? 'holding' : 'holdings'}
+            {hasEstimate ? '; this is not your total stack value.' : '.'}
+          </>
         ) : isEmpty ? (
           'Add your first purchase to see its estimated value.'
         ) : (
@@ -122,15 +163,16 @@ export function StackValueSummary({ valuationQuery, holdingsLoadFailed = false }
           </>
         )}
       </p>
-      {(valuationQuery.isLoadingError || retryPending) && !holdingsLoadFailed && (
+      {(valuationQuery.isLoadingError || retryPending || partial) && !holdingsLoadFailed && (
         <button
           type="button"
           className="inline-flex min-h-11 items-center gap-1.5 self-start text-sm text-foreground underline"
           aria-disabled={retryPending}
+          aria-busy={retryPending}
           onClick={() => {
             if (retryPending) return;
             setRetriedFromSummary(true);
-            valuationQuery.refetch();
+            valuationQuery.refetch({ cancelRefetch: false });
           }}
         >
           <RetryIcon />

@@ -261,7 +261,9 @@ export class InventoryService {
   }
 
   async getValuation(): Promise<{
-    totalValue: number;
+    totalValue: number | null;
+    knownValue?: number;
+    excludedHoldings?: Partial<Record<'gold' | 'silver', number>>;
     buyBalances: {
       remaining_quantity: string;
       remaining_purchase_cost: string | null;
@@ -269,7 +271,7 @@ export class InventoryService {
       weight_unit: 'gram' | 'ozt';
       weight: number;
     }[];
-    quote: { timestamp: string; currency: 'USD'; unit: 'toz'; prices: { gold: number; silver: number } };
+    quote: { timestamp: string; currency: 'USD'; unit: 'toz'; prices: { gold: number; silver?: number } };
   }> {
     const spotPrices = await this.spotPricesService.getSpotPrices();
 
@@ -308,14 +310,15 @@ export class InventoryService {
         .innerJoin('transaction.item', 'item')
         .innerJoin('item.item_type', 'item_type')
         .select('item_type.metal', 'metal')
-        .groupBy('item_type.metal')
+        .groupBy('item_type.id')
+        .addGroupBy('item.id')
         // Spot prices are per troy ounce, so convert any gram weights before summing buys minus sales.
         .addSelect(
-          `SUM(CASE WHEN transaction.type = 'buy' THEN transaction.quantity ELSE -transaction.quantity END * CASE
+          `SUM(CASE WHEN transaction.type = 'buy' THEN transaction.quantity ELSE -transaction.quantity END) * CASE
             WHEN item_type.weight_unit = 'gram'
               THEN item_type.weight / 31.1034768
             ELSE item_type.weight
-            END)`,
+            END`,
           'total_ozt',
         )
         .getRawMany<{
@@ -323,9 +326,20 @@ export class InventoryService {
           total_ozt: number;
         }>();
 
-      const totalValue = metalTotals.reduce((acc, row) => acc + row.total_ozt * spotPrices.prices[row.metal], 0);
+      // Fully sold items net to zero ounces and are not holdings.
+      const heldTotals = metalTotals.filter((row) => row.total_ozt > 0);
+      const pricedTotals = heldTotals.filter((row) => spotPrices.prices[row.metal] !== undefined);
+      const knownValue = pricedTotals.reduce((acc, row) => acc + row.total_ozt * spotPrices.prices[row.metal]!, 0);
+
+      const excludedHoldings: Partial<Record<'gold' | 'silver', number>> = {};
+      for (const row of heldTotals) {
+        if (spotPrices.prices[row.metal] === undefined)
+          excludedHoldings[row.metal] = (excludedHoldings[row.metal] ?? 0) + 1;
+      }
+      const totalValue = Object.keys(excludedHoldings).length > 0 ? null : knownValue;
       return {
         totalValue,
+        ...(totalValue === null ? { knownValue, excludedHoldings } : {}),
         buyBalances,
         quote: spotPrices,
       };
