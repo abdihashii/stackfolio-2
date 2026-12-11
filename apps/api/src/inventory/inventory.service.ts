@@ -271,7 +271,7 @@ export class InventoryService {
       weight_unit: 'gram' | 'ozt';
       weight: number;
     }[];
-    quote: { timestamp: string; currency: 'USD'; unit: 'toz'; prices: { gold: number; silver?: number } };
+    quote: { timestamp: string; currency: 'USD'; unit: 'toz'; prices: { gold?: number; silver?: number } };
   }> {
     const spotPrices = await this.spotPricesService.getSpotPrices();
 

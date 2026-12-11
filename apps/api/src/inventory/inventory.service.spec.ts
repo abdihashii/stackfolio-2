@@ -210,6 +210,51 @@ describe('InventoryService', () => {
     expect(result.quote).toStrictEqual(quote);
   });
 
+  it('values a silver-only stack when gold is omitted', async () => {
+    const quote = {
+      timestamp: '2026-01-01T00:00:00.000Z',
+      currency: 'USD',
+      unit: 'toz',
+      prices: { silver: 30 },
+    };
+    getSpotPricesMock.mockResolvedValueOnce(quote);
+    getRawManyMock
+      .mockResolvedValueOnce([
+        { metal: 'silver', weight_unit: 'ozt', weight: 1, remaining_quantity: '1', remaining_purchase_cost: '25' },
+      ])
+      .mockResolvedValueOnce([{ metal: 'silver', total_ozt: 1 }]);
+
+    const result = await service.getValuation();
+
+    expect(result.totalValue).toBe(30);
+    expect(result.quote).toStrictEqual(quote);
+  });
+
+  it('returns the known subtotal when held gold is unpriced', async () => {
+    getSpotPricesMock.mockResolvedValueOnce({
+      timestamp: '2026-01-01T00:00:00.000Z',
+      currency: 'USD',
+      unit: 'toz',
+      prices: { silver: 30 },
+    });
+    const buyBalances = [
+      { metal: 'gold', weight_unit: 'ozt', weight: 0.5, remaining_quantity: '1', remaining_purchase_cost: '1200' },
+      { metal: 'silver', weight_unit: 'ozt', weight: 1, remaining_quantity: '2', remaining_purchase_cost: '50' },
+    ];
+    getRawManyMock.mockResolvedValueOnce(buyBalances).mockResolvedValueOnce([
+      { metal: 'gold', total_ozt: 0.5 },
+      { metal: 'silver', total_ozt: 2 },
+    ]);
+
+    const result = await service.getValuation();
+
+    expect(result).toMatchObject({
+      totalValue: null,
+      knownValue: 60,
+      excludedHoldings: { gold: 1 },
+    });
+  });
+
   it('returns the known subtotal when held silver is unpriced', async () => {
     getSpotPricesMock.mockResolvedValueOnce({
       timestamp: '2026-01-01T00:00:00.000Z',

@@ -28,7 +28,11 @@ const snapshotFormatter = new Intl.DateTimeFormat('en-GB', {
 
 export function StackValueSummary({ valuationQuery, holdingsLoadFailed = false }: StackValueSummaryProps) {
   const [retriedFromSummary, setRetriedFromSummary] = useState(false);
+
   const partial = valuationQuery.data?.totalValue === null ? valuationQuery.data : undefined;
+  const missingMetal = partial?.excludedHoldings.gold !== undefined ? 'gold' : 'silver';
+  const excludedCount = partial?.excludedHoldings[missingMetal];
+  const snapshotMetal = partial?.quote.prices.gold !== undefined ? 'Gold' : 'Silver';
   const retryPending =
     (retriedFromSummary && valuationQuery.isPending) || (partial !== undefined && valuationQuery.isFetching);
   const hasEstimate =
@@ -124,7 +128,9 @@ export function StackValueSummary({ valuationQuery, holdingsLoadFailed = false }
         ) : partial && valuationQuery.isRefetchError ? (
           <>
             <WarningIcon />
-            Refresh failed. {hasEstimate ? 'Previous gold snapshot' : 'Previous snapshot'} ·{' '}
+            Refresh failed. {hasEstimate
+              ? `Previous ${snapshotMetal.toLowerCase()} snapshot`
+              : 'Previous snapshot'} ·{' '}
             {snapshotFormatter.format(new Date(partial.quote.timestamp))} UTC
           </>
         ) : valuationQuery.isError ? (
@@ -135,7 +141,7 @@ export function StackValueSummary({ valuationQuery, holdingsLoadFailed = false }
             Your stack is empty.
           </>
         ) : (
-          `${hasEstimate ? 'Gold snapshot' : 'Spot price snapshot'} · ${snapshotFormatter.format(new Date(valuationQuery.data.quote.timestamp))} UTC`
+          `${hasEstimate ? snapshotMetal : 'Spot price'} snapshot · ${snapshotFormatter.format(new Date(valuationQuery.data.quote.timestamp))} UTC`
         )}
       </p>
       <p className="mt-2 flex items-center gap-1.5 text-[13px] leading-5 text-muted-foreground">
@@ -150,8 +156,8 @@ export function StackValueSummary({ valuationQuery, holdingsLoadFailed = false }
         ) : partial ? (
           <>
             <WarningIcon />
-            Silver price unavailable. Excludes {partial.excludedHoldings.silver} silver{' '}
-            {partial.excludedHoldings.silver === 1 ? 'holding' : 'holdings'}
+            {missingMetal === 'gold' ? 'Gold' : 'Silver'} price unavailable. Excludes {excludedCount} {missingMetal}{' '}
+            {excludedCount === 1 ? 'holding' : 'holdings'}
             {hasEstimate ? '; this is not your total stack value.' : '.'}
           </>
         ) : isEmpty ? (
@@ -163,7 +169,7 @@ export function StackValueSummary({ valuationQuery, holdingsLoadFailed = false }
           </>
         )}
       </p>
-      {(valuationQuery.isLoadingError || retryPending || partial) && !holdingsLoadFailed && (
+      {(partial || (!holdingsLoadFailed && (valuationQuery.isLoadingError || retryPending))) && (
         <button
           type="button"
           className="inline-flex min-h-11 items-center gap-1.5 self-start text-sm text-foreground underline"

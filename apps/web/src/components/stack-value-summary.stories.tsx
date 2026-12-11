@@ -83,17 +83,25 @@ const refreshPrices = fn(async (): Promise<Valuation> => ({
   quote: { ...empty.quote, prices: { gold: 3000, silver: 42 } },
 }));
 
+function PartialPricingPreview({
+  valuation,
+  holdingsLoadFailed,
+}: {
+  valuation: Valuation;
+  holdingsLoadFailed?: boolean;
+}) {
+  const valuationQuery = useQuery<Valuation>({
+    queryKey: ['storybook-valuation', valuation, holdingsLoadFailed],
+    initialData: valuation,
+    staleTime: Infinity,
+    retry: false,
+    queryFn: refreshPrices,
+  });
+  return <StackValueSummary valuationQuery={valuationQuery} holdingsLoadFailed={holdingsLoadFailed} />;
+}
+
 export const PartialPricing = meta.story({
-  render: function PartialPricingPreview() {
-    const valuationQuery = useQuery<Valuation>({
-      queryKey: ['storybook-valuation', 'partial'],
-      initialData: partial,
-      staleTime: Infinity,
-      retry: false,
-      queryFn: refreshPrices,
-    });
-    return <StackValueSummary valuationQuery={valuationQuery} />;
-  },
+  render: () => <PartialPricingPreview valuation={partial} />,
   play: async ({ canvas, userEvent }) => {
     await expect(canvas.getByRole('heading', { name: 'Known stack value' })).toBeVisible();
     await expect(canvas.getByText('$1,500.00')).toBeVisible();
@@ -113,6 +121,36 @@ export const PartialPricing = meta.story({
     ).toBeVisible();
     await expect(canvas.getByText('$1,500.00')).toBeVisible();
     await expect(canvas.getByText(/Excludes 1 silver holding/)).toBeVisible();
+    await userEvent.click(canvas.getByRole('button', { name: 'Retry' }));
+    await expect(await canvas.findByText('$1,542.00')).toBeVisible();
+  },
+});
+
+const missingGold: Valuation = {
+  ...partial,
+  knownValue: 42,
+  excludedHoldings: { gold: 1 },
+  quote: { ...empty.quote, prices: { silver: 42 } },
+};
+
+export const MissingGold = meta.story({
+  render: () => <PartialPricingPreview valuation={missingGold} />,
+  play: async ({ canvas, userEvent }) => {
+    await expect(canvas.getByText(/Silver snapshot/)).toBeVisible();
+    await expect(canvas.getByText(/Gold price unavailable. Excludes 1 gold holding/)).toBeVisible();
+    refreshPrices.mockRejectedValueOnce(new Error('Could not fetch valuation.'));
+    await userEvent.click(canvas.getByRole('button', { name: 'Retry' }));
+    await expect(await canvas.findByText(/Refresh failed. Previous silver snapshot/)).toBeVisible();
+    await expect(canvas.getByText('$42.00')).toBeVisible();
+    await expect(canvas.getByText('Unavailable')).toBeVisible();
+    await userEvent.click(canvas.getByRole('button', { name: 'Retry' }));
+    await expect(await canvas.findByText('$1,542.00')).toBeVisible();
+  },
+});
+
+export const PartialWithHoldingsFailure = meta.story({
+  render: () => <PartialPricingPreview valuation={partial} holdingsLoadFailed />,
+  play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole('button', { name: 'Retry' }));
     await expect(await canvas.findByText('$1,542.00')).toBeVisible();
   },

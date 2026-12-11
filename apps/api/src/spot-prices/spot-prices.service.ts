@@ -15,7 +15,7 @@ export class SpotPricesService {
     timestamp: string;
     currency: 'USD';
     unit: 'toz';
-    prices: { gold: number; silver?: number };
+    prices: { gold?: number; silver?: number };
   }> {
     const res = await fetch(`${STACKFOLIO_API_URL}/spot-price`);
     if (!res.ok) {
@@ -33,7 +33,9 @@ export class SpotPricesService {
     )
       throw new BadGatewayException('Invalid timestamp.');
     if (prices === null || typeof prices !== 'object') throw new BadGatewayException('Invalid spot prices.');
-    if (!Number.isFinite(prices.gold) || prices.gold <= 0) throw new BadGatewayException('Invalid gold price.');
+    if (prices.gold === undefined && prices.silver === undefined) throw new BadGatewayException('Invalid spot prices.');
+    if (prices.gold !== undefined && (!Number.isFinite(prices.gold) || prices.gold <= 0))
+      throw new BadGatewayException('Invalid gold price.');
     if (prices.silver !== undefined && (!Number.isFinite(prices.silver) || prices.silver <= 0))
       throw new BadGatewayException('Invalid silver price.');
     if (data.currency !== 'USD' || data.unit !== 'toz') {

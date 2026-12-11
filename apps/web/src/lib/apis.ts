@@ -108,7 +108,7 @@ export const fetchValuation = async (): Promise<
       weight_unit: 'gram' | 'ozt';
       weight: number;
     }[];
-    quote: { timestamp: string; currency: 'USD'; unit: 'toz'; prices: { gold: number; silver?: number } };
+    quote: { timestamp: string; currency: 'USD'; unit: 'toz'; prices: { gold?: number; silver?: number } };
   }
 > => {
   const res = await fetch(`${backendUrlPath}/inventory/valuation`, {
