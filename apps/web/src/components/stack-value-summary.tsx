@@ -26,16 +26,22 @@ const snapshotFormatter = new Intl.DateTimeFormat('en-GB', {
   timeZone: 'UTC',
 });
 
+function formatSnapshotTime(timestamp: string) {
+  return `${snapshotFormatter.format(new Date(timestamp)).replace(' at ', ', ')} UTC`;
+}
+
 export function StackValueSummary({ valuationQuery, holdingsLoadFailed = false }: StackValueSummaryProps) {
   const [retriedFromSummary, setRetriedFromSummary] = useState(false);
 
   const partial = valuationQuery.data?.totalValue === null ? valuationQuery.data : undefined;
+  const previousEstimate = valuationQuery.isRefetchError && !partial;
   const missingMetal = partial?.excludedHoldings.gold !== undefined ? 'gold' : 'silver';
   const excludedCount = partial?.excludedHoldings[missingMetal];
   const snapshotMetal = partial?.quote.prices.gold !== undefined ? 'Gold' : 'Silver';
   const retryPending =
-    (retriedFromSummary && valuationQuery.isPending) || (partial !== undefined && valuationQuery.isFetching);
-  const hasEstimate =
+    (retriedFromSummary && valuationQuery.isPending) ||
+    ((partial !== undefined || previousEstimate) && valuationQuery.isFetching);
+  const hasPartialEstimate =
     partial &&
     partial.buyBalances.some(
       (buy) => Number(buy.remaining_quantity) > 0 && partial.quote.prices[buy.metal] !== undefined,
@@ -70,28 +76,30 @@ export function StackValueSummary({ valuationQuery, holdingsLoadFailed = false }
     <div className="flex min-w-0 flex-col gap-1 pt-5">
       <div className="mb-2 flex min-h-5 items-center justify-between gap-2">
         <h1 className="text-base leading-5 font-medium text-foreground">
-          {hasEstimate ? 'Known stack value' : 'Total stack value'}
+          {hasPartialEstimate ? 'Known stack value' : 'Total stack value'}
         </h1>
         <span className="text-xs text-muted-foreground">
           {partial
-            ? hasEstimate
+            ? hasPartialEstimate
               ? 'USD · Partial estimate'
               : 'USD'
             : valuationQuery.isPending || valuationQuery.isLoadingError || isEmpty
               ? 'USD'
-              : 'USD · Illustrative value'}
+              : previousEstimate
+                ? 'USD · Previous estimate'
+                : 'USD · Illustrative value'}
         </span>
       </div>
       <p className="grid min-h-lh items-center text-4xl font-medium tracking-[-0.045em] wrap-anywhere text-foreground sm:text-[56px] sm:leading-17">
         {valuationQuery.isPending ? (
           <span aria-hidden="true" className="h-12 max-h-lh w-75 max-w-full rounded bg-stackfolio-gray" />
         ) : partial ? (
-          hasEstimate ? (
+          hasPartialEstimate ? (
             formatUsd(partial.knownValue)
           ) : (
             'Unavailable'
           )
-        ) : valuationQuery.isError || valuationQuery.data.totalValue === null ? (
+        ) : valuationQuery.isLoadingError || valuationQuery.data.totalValue === null ? (
           'Unavailable'
         ) : (
           formatUsd(valuationQuery.data.totalValue)
@@ -128,20 +136,20 @@ export function StackValueSummary({ valuationQuery, holdingsLoadFailed = false }
         ) : partial && valuationQuery.isRefetchError ? (
           <>
             <WarningIcon />
-            Refresh failed. {hasEstimate
+            Refresh failed. {hasPartialEstimate
               ? `Previous ${snapshotMetal.toLowerCase()} snapshot`
               : 'Previous snapshot'} ·{' '}
-            {snapshotFormatter.format(new Date(partial.quote.timestamp))} UTC
+            {formatSnapshotTime(partial.quote.timestamp)}
           </>
-        ) : valuationQuery.isError ? (
-          valuationQuery.error.message
+        ) : previousEstimate ? (
+          `Last available snapshot · ${formatSnapshotTime(valuationQuery.data.quote.timestamp)}`
         ) : isEmpty ? (
           <>
             <InfoIcon />
             Your stack is empty.
           </>
         ) : (
-          `${hasEstimate ? snapshotMetal : 'Spot price'} snapshot · ${snapshotFormatter.format(new Date(valuationQuery.data.quote.timestamp))} UTC`
+          `${hasPartialEstimate ? snapshotMetal : 'Spot price'} snapshot · ${formatSnapshotTime(valuationQuery.data.quote.timestamp)}`
         )}
       </p>
       <p className="mt-2 flex items-center gap-1.5 text-[13px] leading-5 text-muted-foreground">
@@ -153,12 +161,17 @@ export function StackValueSummary({ valuationQuery, holdingsLoadFailed = false }
           ) : (
             'Try again to load the holdings and prices needed for this estimate.'
           )
+        ) : previousEstimate ? (
+          <>
+            <WarningIcon />
+            Couldn't refresh your stack value. Showing the previous estimate.
+          </>
         ) : partial ? (
           <>
             <WarningIcon />
             {missingMetal === 'gold' ? 'Gold' : 'Silver'} price unavailable. Excludes {excludedCount} {missingMetal}{' '}
             {excludedCount === 1 ? 'holding' : 'holdings'}
-            {hasEstimate ? '; this is not your total stack value.' : '.'}
+            {hasPartialEstimate ? '; this is not your total stack value.' : '.'}
           </>
         ) : isEmpty ? (
           'Add your first purchase to see its estimated value.'
@@ -169,7 +182,7 @@ export function StackValueSummary({ valuationQuery, holdingsLoadFailed = false }
           </>
         )}
       </p>
-      {(partial || (!holdingsLoadFailed && (valuationQuery.isLoadingError || retryPending))) && (
+      {(partial || previousEstimate || (!holdingsLoadFailed && (valuationQuery.isLoadingError || retryPending))) && (
         <button
           type="button"
           className="inline-flex min-h-11 items-center gap-1.5 self-start text-sm text-foreground underline"

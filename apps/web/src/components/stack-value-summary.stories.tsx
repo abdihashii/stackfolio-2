@@ -65,7 +65,7 @@ export const Unavailable = meta.story({
   },
 });
 
-const partial: Valuation = {
+const missingSilver: Valuation = {
   ...empty,
   totalValue: null,
   knownValue: 1500,
@@ -79,7 +79,7 @@ const partial: Valuation = {
 
 const refreshPrices = fn(async (): Promise<Valuation> => ({
   totalValue: 1542,
-  buyBalances: partial.buyBalances,
+  buyBalances: missingSilver.buyBalances,
   quote: { ...empty.quote, prices: { gold: 3000, silver: 42 } },
 }));
 
@@ -100,8 +100,8 @@ function PartialPricingPreview({
   return <StackValueSummary valuationQuery={valuationQuery} holdingsLoadFailed={holdingsLoadFailed} />;
 }
 
-export const PartialPricing = meta.story({
-  render: () => <PartialPricingPreview valuation={partial} />,
+export const MissingSilver = meta.story({
+  render: () => <PartialPricingPreview valuation={missingSilver} />,
   play: async ({ canvas, userEvent }) => {
     await expect(canvas.getByRole('heading', { name: 'Known stack value' })).toBeVisible();
     await expect(canvas.getByText('$1,500.00')).toBeVisible();
@@ -127,7 +127,7 @@ export const PartialPricing = meta.story({
 });
 
 const missingGold: Valuation = {
-  ...partial,
+  ...missingSilver,
   knownValue: 42,
   excludedHoldings: { gold: 1 },
   quote: { ...empty.quote, prices: { silver: 42 } },
@@ -149,9 +149,40 @@ export const MissingGold = meta.story({
 });
 
 export const PartialWithHoldingsFailure = meta.story({
-  render: () => <PartialPricingPreview valuation={partial} holdingsLoadFailed />,
+  render: () => <PartialPricingPreview valuation={missingSilver} holdingsLoadFailed />,
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole('button', { name: 'Retry' }));
     await expect(await canvas.findByText('$1,542.00')).toBeVisible();
+  },
+});
+
+export const RefreshFailed = meta.story({
+  render: function RefreshFailedPreview() {
+    const valuationQuery = useQuery<Valuation>({
+      queryKey: ['storybook-valuation', 'refresh-failed'],
+      initialData: {
+        totalValue: 8397.27,
+        quote: { ...empty.quote, timestamp: '2026-11-09T14:30:00Z', prices: { gold: 4198.635, silver: 42 } },
+        buyBalances: [
+          { remaining_quantity: '2', remaining_purchase_cost: '7000', metal: 'gold', weight_unit: 'ozt', weight: 1 },
+        ],
+      },
+      queryFn: unavailableValuation,
+      retry: false,
+      refetchOnMount: 'always',
+    });
+    return <StackValueSummary valuationQuery={valuationQuery} />;
+  },
+  play: async ({ canvas, userEvent }) => {
+    const retry = await canvas.findByRole('button', { name: 'Retry' });
+    await expect(canvas.getByText('USD · Previous estimate')).toBeVisible();
+    await expect(canvas.getByText('Unavailable')).toBeVisible();
+    await expect(canvas.getByText("Couldn't refresh your stack value. Showing the previous estimate.")).toBeVisible();
+    const attempts = unavailableValuation.mock.calls.length;
+    await userEvent.click(retry);
+    await canvas.findByRole('button', { name: 'Retry', busy: false });
+    await expect(unavailableValuation).toHaveBeenCalledTimes(attempts + 1);
+    await expect(canvas.getByText('$8,397.27')).toBeVisible();
+    await expect(canvas.getByText('Last available snapshot · 09 Nov 2026, 14:30 UTC')).toBeVisible();
   },
 });

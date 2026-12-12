@@ -169,7 +169,7 @@ test('initial valuation loading is replaced by the stack value and snapshot', as
       }),
     );
     expect(await view.findByText('$42.00')).toBeDefined();
-    expect(view.getByText(/^Spot price snapshot · 06 Jan 2026(?:,| at) 20:00 UTC$/)).toBeDefined();
+    expect(view.getByText('Spot price snapshot · 06 Jan 2026, 20:00 UTC')).toBeDefined();
     expect(view.queryByText('loading...')).toBeNull();
     expect(view.queryByText('Loading your stack value…')).toBeNull();
     expect(view.queryByText('Waiting for holdings and spot prices.')).toBeNull();
@@ -233,11 +233,85 @@ test('retries an initial valuation failure with holdings loaded and recovers in 
 
     fireEvent.click(retry);
     expect(await summary.findByText('$42.00')).toBeDefined();
-    expect(summary.getByText(/^Spot price snapshot · 06 Jan 2026(?:,| at) 20:00 UTC$/)).toBeDefined();
+    expect(summary.getByText('Spot price snapshot · 06 Jan 2026, 20:00 UTC')).toBeDefined();
     expect(summary.queryByText(status)).toBeNull();
     expect(summary.queryByRole('button', { name: 'Retry' })).toBeNull();
     expect(attempts).toBe(3);
     expect(fetchSpy).toHaveBeenCalledTimes(3);
+  } finally {
+    cleanup();
+    client.clear();
+    fetchSpy.mockRestore();
+  }
+});
+
+test('keeps the previous estimate when a valuation refresh fails', async () => {
+  const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity, retry: false } } });
+  const type = { id: 'round', name: 'Silver round', metal: 'silver', weight: 1, weight_unit: 'ozt', purity: 1 };
+  const item = { id: 'coin', item_type: type, quantity: 1, acquisition_date: '2026-01-05', created_at: '2026-01-05' };
+  client.setQueryData(['inventory', 1, 12], { inventory: [item], total: 1 });
+  client.setQueryData(['itemTypes'], [type]);
+  client.setQueryData(['history', '30D'], { range: '30D', currency: 'USD', points: [] });
+
+  const cached = {
+    totalValue: 42,
+    buyBalances: [{ ...type, remaining_quantity: '1', remaining_purchase_cost: '35.00' }],
+    quote: { timestamp: '2026-01-06T20:00:00Z', currency: 'USD', unit: 'toz', prices: { gold: 4000, silver: 42 } },
+  };
+  client.setQueryData(['valuation'], cached);
+  await client.invalidateQueries({ queryKey: ['valuation'] });
+
+  const slowRetry = Promise.withResolvers<Response>();
+  let attempts = 0;
+  const browser: { fetch: (input: RequestInfo | URL) => Promise<Response> } = globalThis;
+  const fetchSpy = spyOn(browser, 'fetch').mockImplementation(async (url) => {
+    if (!String(url).endsWith('/inventory/valuation')) throw new Error('Unexpected request ' + url);
+    attempts++;
+    if (attempts === 1) return new Response(null, { status: 503 });
+    if (attempts === 2) return slowRetry.promise;
+    return Response.json({
+      ...cached,
+      totalValue: 45,
+      quote: { ...cached.quote, timestamp: '2026-01-06T21:00:00Z', prices: { gold: 4000, silver: 45 } },
+    });
+  });
+  const Home = Route.options.component!;
+  try {
+    const view = render(
+      <QueryClientProvider client={client}>
+        <Home />
+      </QueryClientProvider>,
+    );
+    const heading = view.getByRole('heading', { level: 1, name: 'Total stack value' });
+    const summary = within(heading.parentElement!.parentElement!);
+    const warning = "Couldn't refresh your stack value. Showing the previous estimate.";
+    const expectPreviousEstimate = () => {
+      expect(summary.getByText('USD · Previous estimate')).toBeDefined();
+      expect(summary.getByText('$42.00')).toBeDefined();
+      expect(summary.getByText('Unavailable')).toBeDefined();
+      expect(summary.getByText('Last available snapshot · 06 Jan 2026, 20:00 UTC')).toBeDefined();
+      expect(summary.getByText(warning)).toBeDefined();
+    };
+    const retry = await summary.findByRole('button', { name: 'Retry' });
+    expectPreviousEstimate();
+    fireEvent.click(retry);
+    await waitFor(() => expect(retry.getAttribute('aria-busy')).toBe('true'));
+    expect(retry.getAttribute('aria-disabled')).toBe('true');
+    expectPreviousEstimate();
+    fireEvent.click(retry);
+    expect(attempts).toBe(2);
+
+    slowRetry.resolve(new Response(null, { status: 503 }));
+    await waitFor(() => expect(retry.getAttribute('aria-disabled')).toBe('false'));
+    expectPreviousEstimate();
+    fireEvent.click(retry);
+    expect(await summary.findByText('$45.00')).toBeDefined();
+    expect(summary.getByText('+$10.00')).toBeDefined();
+    expect(summary.getByText('USD · Illustrative value')).toBeDefined();
+    expect(summary.getByText('Spot price snapshot · 06 Jan 2026, 21:00 UTC')).toBeDefined();
+    expect(summary.queryByText(warning)).toBeNull();
+    expect(summary.queryByRole('button', { name: 'Retry' })).toBeNull();
+    expect(attempts).toBe(3);
   } finally {
     cleanup();
     client.clear();
@@ -293,7 +367,7 @@ test('the holdings list owns the single Retry when both holdings and valuation i
     fireEvent.click(retry);
     expect(await view.findByRole('button', { name: 'manage' })).toBeDefined();
     expect(await summary.findByText('$42.00')).toBeDefined();
-    expect(summary.getByText(/^Spot price snapshot · 06 Jan 2026(?:,| at) 20:00 UTC$/)).toBeDefined();
+    expect(summary.getByText('Spot price snapshot · 06 Jan 2026, 20:00 UTC')).toBeDefined();
     expect(view.queryByRole('button', { name: /^retry$/i })).toBeNull();
     expect(inventoryAttempts).toBe(2);
     expect(valuationAttempts).toBe(2);
@@ -327,7 +401,11 @@ test('retrying a failed holdings refresh leaves valuation retry with the summary
   });
   const Home = Route.options.component!;
   try {
-    const view = render(<QueryClientProvider client={client}><Home /></QueryClientProvider>);
+    const view = render(
+      <QueryClientProvider client={client}>
+        <Home />
+      </QueryClientProvider>,
+    );
     await view.findByText("We couldn't load your stack value.");
     const error = await view.findByText('Holdings refresh failed.');
     fireEvent.click(within(error.parentElement!).getByRole('button', { name: /^retry$/i }));
@@ -411,7 +489,7 @@ test('selecting Jan 6 highlights both points and shows stack value and cost basi
         <Home />
       </QueryClientProvider>,
     );
-    expect(view.getByText(/^Spot price snapshot · 06 Jan 2026(?:,| at) 20:00 UTC$/)).toBeDefined();
+    expect(view.getByText('Spot price snapshot · 06 Jan 2026, 20:00 UTC')).toBeDefined();
     const chart = view.getByRole('application');
     await waitFor(() => expect(chart.querySelectorAll('.recharts-line-dot')).toHaveLength(4));
     fireEvent.focus(chart);
