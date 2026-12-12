@@ -150,7 +150,7 @@ test('initial valuation loading is replaced by the stack value and snapshot', as
     expect(view.getByRole('heading', { level: 1, name: 'Total stack value' })).toBeDefined();
     expect(view.getByText('USD')).toBeDefined();
     const gainRow = view.getByText('Unrealized gain/loss').closest('p')!;
-    expect(within(gainRow).getByText('loading...')).toBeDefined();
+    expect(within(gainRow).getByText('Loading...')).toBeDefined();
     expect(view.queryByText(/^Spot price snapshot/)).toBeNull();
 
     valuation.resolve(
@@ -170,7 +170,7 @@ test('initial valuation loading is replaced by the stack value and snapshot', as
     );
     expect(await view.findByText('$42.00')).toBeDefined();
     expect(view.getByText('Spot price snapshot · 06 Jan 2026, 20:00 UTC')).toBeDefined();
-    expect(view.queryByText('loading...')).toBeNull();
+    expect(view.queryByText('Loading...')).toBeNull();
     expect(view.queryByText('Loading your stack value…')).toBeNull();
     expect(view.queryByText('Waiting for holdings and spot prices.')).toBeNull();
   } finally {
