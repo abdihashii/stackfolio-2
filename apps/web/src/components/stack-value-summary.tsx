@@ -68,9 +68,14 @@ export function StackValueSummary({ valuationQuery, holdingsLoadFailed = false }
           }),
         )
       : null;
-
   const isEmpty =
     valuationQuery.isSuccess && !valuationQuery.data.buyBalances.some((buy) => Number(buy.remaining_quantity) > 0);
+  const hasUnknownCost =
+    valuationQuery.isSuccess &&
+    !partial &&
+    valuationQuery.data.buyBalances.some(
+      (buy) => Number(buy.remaining_quantity) > 0 && buy.remaining_purchase_cost === null,
+    );
 
   return (
     <div className="flex min-w-0 flex-col gap-1 pt-5">
@@ -136,9 +141,8 @@ export function StackValueSummary({ valuationQuery, holdingsLoadFailed = false }
         ) : partial && valuationQuery.isRefetchError ? (
           <>
             <WarningIcon />
-            Refresh failed. {hasPartialEstimate
-              ? `Previous ${snapshotMetal.toLowerCase()} snapshot`
-              : 'Previous snapshot'} ·{' '}
+            Refresh failed.{' '}
+            {hasPartialEstimate ? `Previous ${snapshotMetal.toLowerCase()} snapshot` : 'Previous snapshot'} ·{' '}
             {formatSnapshotTime(partial.quote.timestamp)}
           </>
         ) : previousEstimate ? (
@@ -148,6 +152,8 @@ export function StackValueSummary({ valuationQuery, holdingsLoadFailed = false }
             <InfoIcon />
             Your stack is empty.
           </>
+        ) : hasUnknownCost ? (
+          'A held purchase has an unknown cost basis.'
         ) : (
           `${hasPartialEstimate ? snapshotMetal : 'Spot price'} snapshot · ${formatSnapshotTime(valuationQuery.data.quote.timestamp)}`
         )}

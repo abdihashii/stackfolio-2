@@ -420,6 +420,40 @@ test('retrying a failed holdings refresh leaves valuation retry with the summary
   }
 });
 
+test('shows the stack value but explains unavailable gain when a held purchase has unknown cost', () => {
+  const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } });
+  client.setQueryData(['inventory', 1, 12], { inventory: [], total: 0 });
+  client.setQueryData(['itemTypes'], []);
+  client.setQueryData(['history', '30D'], { range: '30D', currency: 'USD', points: [] });
+  client.setQueryData(['valuation'], {
+    totalValue: 42,
+    buyBalances: [
+      { metal: 'silver', weight: 1, weight_unit: 'ozt', remaining_quantity: '1', remaining_purchase_cost: null },
+    ],
+    quote: { timestamp: '2026-01-06T20:00:00Z', currency: 'USD', unit: 'toz', prices: { gold: 4000, silver: 42 } },
+  });
+  const Home = Route.options.component!;
+  try {
+    const view = render(
+      <QueryClientProvider client={client}>
+        <Home />
+      </QueryClientProvider>,
+    );
+    const heading = view.getByRole('heading', { level: 1, name: 'Total stack value' });
+    const summary = within(heading.parentElement!.parentElement!);
+    expect(summary.getByText('$42.00')).toBeDefined();
+    expect(summary.getByText('USD · Illustrative value')).toBeDefined();
+    expect(summary.getByText('Unavailable')).toBeDefined();
+    expect(summary.getByText('A held purchase has an unknown cost basis.')).toBeDefined();
+    expect(summary.getByText(/Actual resale value may differ/)).toBeDefined();
+    expect(summary.queryByText(/^Spot price snapshot/)).toBeNull();
+    expect(summary.queryByRole('button', { name: /retry/i })).toBeNull();
+  } finally {
+    cleanup();
+    client.clear();
+  }
+});
+
 test.each([
   { scenario: 'no purchases', buyBalances: [] },
   {

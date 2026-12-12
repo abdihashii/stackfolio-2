@@ -186,3 +186,25 @@ export const RefreshFailed = meta.story({
     await expect(canvas.getByText('Last available snapshot · 09 Nov 2026, 14:30 UTC')).toBeVisible();
   },
 });
+
+export const UnknownPurchaseCost = meta.story({
+  render: () => (
+    <SummaryPreview
+      valuation={{
+        totalValue: 831.54,
+        quote: { ...empty.quote, prices: { gold: 4157.7, silver: 42 } },
+        buyBalances: [
+          { remaining_quantity: '2', remaining_purchase_cost: null, metal: 'gold', weight_unit: 'ozt', weight: 0.1 },
+        ],
+      }}
+    />
+  ),
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText('$831.54')).toBeVisible();
+    await expect(canvas.getByText('Unavailable')).toBeVisible();
+    await expect(canvas.getByText('A held purchase has an unknown cost basis.')).toBeVisible();
+    await expect(canvas.getByText(/Actual resale value may differ/)).toBeVisible();
+    await expect(canvas.queryByText(/^Spot price snapshot/)).not.toBeInTheDocument();
+    await expect(canvas.queryByRole('button', { name: 'Retry' })).not.toBeInTheDocument();
+  },
+});
