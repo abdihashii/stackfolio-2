@@ -559,13 +559,14 @@ test('selecting Jan 6 highlights both points and shows stack value and cost basi
     const chart = view.getByRole('application');
     await waitFor(() => expect(chart.querySelectorAll('.recharts-line-curve')).toHaveLength(2));
     fireEvent.focus(chart);
-    await view.findByText('2026-01-05', { selector: 'p' });
+    await view.findByText('5 Jan 2026 UTC');
     fireEvent.keyDown(chart, { key: 'ArrowRight' });
     await waitFor(() => {
       const tooltip = within(view.getByRole('status'));
-      expect(tooltip.getByText('2026-01-06')).toBeDefined();
-      expect(tooltip.getByText('Stack value: $42.00')).toBeDefined();
-      expect(tooltip.getByText('Cost basis: $35.00')).toBeDefined();
+      expect(tooltip.getByText('6 Jan 2026 UTC')).toBeDefined();
+      expect(tooltip.getByText('Stack value').textContent).toContain('$42.00');
+      expect(tooltip.getByText('Cost basis').textContent).toContain('$35.00');
+      expect(tooltip.getByText('Silver quote · 6 Jan')).toBeDefined();
       const markers = chart.querySelectorAll('.recharts-active-dot circle');
       expect(markers).toHaveLength(2);
       expect(markers[0].getAttribute('cx')).toBe(markers[1].getAttribute('cx'));
@@ -614,8 +615,9 @@ test('tooltip shows the stack value when cost basis is unavailable', async () =>
     await waitFor(() => expect(chart.querySelectorAll('.recharts-line-dot')).toHaveLength(1));
     fireEvent.focus(chart);
     const tooltip = within(await view.findByRole('status'));
-    expect(tooltip.getByText('Stack value: $42.00')).toBeDefined();
-    expect(tooltip.getByText('Cost basis: Unavailable')).toBeDefined();
+    expect(tooltip.getByText('Stack value').textContent).toContain('$42.00');
+    expect(tooltip.getByText('Cost basis').textContent).toContain('Unavailable');
+    expect(tooltip.getByText(/missing its total paid/)).toBeDefined();
   } finally {
     cleanup();
     bounds.mockRestore();

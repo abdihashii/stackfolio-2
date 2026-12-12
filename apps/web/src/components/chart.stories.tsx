@@ -1,4 +1,4 @@
-import { expect } from 'storybook/test';
+import { expect, fireEvent, waitFor } from 'storybook/test';
 
 import type { HistoryResponse } from '@/types/inventory.types';
 
@@ -31,8 +31,17 @@ export const Daily = meta.story({
     await userEvent.tab();
     await expect(chart).toHaveFocus();
     await userEvent.keyboard('{ArrowRight}');
-    await expect(await canvas.findByText('2026-10-13')).toBeVisible();
+    await expect(await canvas.findByText('13 Oct 2026 UTC')).toBeVisible();
+    const status = canvas.getByRole('status');
+    await expect(status).toHaveTextContent('Stack value $570.00');
+    await expect(status).toHaveTextContent('Cost basis $400.00');
+    await userEvent.keyboard('{Escape}');
+    await expect(chart).toHaveFocus();
+    await expect(status).toBeEmptyDOMElement();
+    await userEvent.keyboard('{ArrowRight}');
+    await expect(status).not.toBeEmptyDOMElement();
     await userEvent.tab();
+    await expect(status).toBeEmptyDOMElement();
   },
 });
 
@@ -48,14 +57,123 @@ export const IndependentGaps = meta.story({
       day(6, 0, '0'),
     ],
   },
+  play: async ({ canvas, userEvent }) => {
+    const chart = canvas.getByRole('application');
+    const status = canvas.getByRole('status');
+    const first = await canvas.findByText('Oct 12');
+    const { right, top, left } = chart.getBoundingClientRect();
+    const axis = { clientX: left + 2, clientY: top + 100 };
+    await userEvent.pointer({ target: chart, coords: axis, keys: '[MouseLeft]' });
+    await expect(status).toBeEmptyDOMElement();
+
+    const last = { clientX: right - 12, clientY: top + 100 };
+    await fireEvent.pointerMove(chart, { ...last, pointerType: 'mouse' });
+    await expect(status).toHaveTextContent('18 Oct 2026 UTC');
+    const tap = { clientX: first.getBoundingClientRect().left + 2, clientY: top + 50 };
+    const target = chart.ownerDocument.elementFromPoint(tap.clientX, tap.clientY)!;
+    await fireEvent.pointerUp(target, { ...tap, pointerType: 'touch' });
+    await expect(status).toHaveTextContent('12 Oct 2026 UTC');
+    await fireEvent.pointerMove(chart, { ...last, pointerType: 'mouse' });
+    await expect(status).toHaveTextContent('18 Oct 2026 UTC');
+    await fireEvent.pointerMove(chart, {
+      ...last,
+      clientX: first.getBoundingClientRect().left + 2,
+      pointerType: 'mouse',
+    });
+    await expect(status).toHaveTextContent('12 Oct 2026 UTC');
+    await fireEvent.pointerOut(chart, { pointerType: 'mouse', relatedTarget: status });
+    await expect(status).toHaveTextContent('12 Oct 2026 UTC');
+    await fireEvent.pointerOut(status, { pointerType: 'mouse' });
+    await expect(status).toBeEmptyDOMElement();
+  },
 });
 
-export const SingleDay = meta.story({ args: { points: [day(0, 42, null)] } });
+export const SingleDay = meta.story({
+  args: { points: [day(0, 42, null)] },
+  play: async ({ canvas, userEvent }) => {
+    const chart = canvas.getByRole('application');
+    const status = canvas.getByRole('status');
+    await canvas.findByText('Oct 12');
+    const { left, top, width, height } = chart.getBoundingClientRect();
+    const center = { clientX: left + width / 2, clientY: top + height / 2 };
+    await fireEvent.pointerMove(chart, { ...center, pointerType: 'mouse' });
+    await expect(status).toHaveTextContent('Stack value $42.00');
+    await fireEvent.pointerOut(chart, { pointerType: 'mouse' });
+    await expect(status).toBeEmptyDOMElement();
+    await fireEvent.pointerUp(chart, { ...center, pointerType: 'touch' });
+    await fireEvent.pointerOut(chart, { pointerType: 'touch' });
+    await expect(status).toHaveTextContent('Cost basis Unavailable');
+    const legend = canvas.getByRole('list', { name: 'Chart legend' });
+    await fireEvent.pointerDown(legend, { pointerType: 'touch' });
+    await expect(status).toHaveTextContent('Cost basis Unavailable');
+    await userEvent.click(legend);
+    await expect(status).toBeEmptyDOMElement();
+  },
+});
 
 export const MultiYear = meta.story({
   args: {
     points: Array.from({ length: 731 }, (_, i) =>
       day(i, 12000 + i * 8 + 450 * Math.sin(i / 30), i < 400 ? '11000' : '14200'),
     ),
+  },
+});
+
+export const InspectGap = meta.story({
+  args: { points: [day(0, 120, '110'), day(1, null, null), day(2, 0, '0')] },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.tab();
+    const status = canvas.getByRole('status');
+    await userEvent.keyboard('{ArrowRight}');
+    await expect(status).toHaveTextContent('13 Oct 2026 UTC');
+    await expect(status).toHaveTextContent('Stack value Unavailable');
+    await expect(status).toHaveTextContent('Cost basis Unavailable');
+    await expect(status).toHaveTextContent('missing its total paid');
+    await userEvent.keyboard('{ArrowRight}');
+    await expect(status).toHaveTextContent('Stack value $0.00');
+    await expect(status).toHaveTextContent('Cost basis $0.00');
+    await userEvent.keyboard('{ArrowLeft}');
+    await expect(status).toHaveTextContent('13 Oct 2026 UTC');
+  },
+});
+
+export const InspectQuotes = meta.story({
+  args: {
+    points: [
+      {
+        ...day(0, 8397.27, '8000'),
+        quoteTimestamps: { gold: Date.UTC(2025, 9, 11) / 1000, silver: Date.UTC(2026, 9, 12) / 1000 },
+      },
+      day(1, 8400, '8000'),
+    ],
+  },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.tab();
+    const status = canvas.getByRole('status');
+    await expect(status).toHaveTextContent('Gold quote · 11 Oct 2025');
+    await expect(status).toHaveTextContent('Silver quote · 12 Oct');
+  },
+});
+
+export const KeyboardAtBreakpoint = meta.story({
+  args: { points: [day(0, 120, '110'), day(1, 150, '110'), day(2, 135, '110')] },
+  decorators: [
+    (Story) => (
+      <div className="w-[520px]">
+        <Story />
+      </div>
+    ),
+  ],
+  play: async ({ canvas, userEvent }) => {
+    const chart = await canvas.findByRole('application');
+    await canvas.findByText('Oct 13');
+    await userEvent.tab();
+    await userEvent.keyboard('{ArrowRight}');
+    const status = canvas.getByRole('status');
+    await expect(status).toHaveTextContent('13 Oct 2026 UTC');
+    await waitFor(() => {
+      const marker = chart.querySelector('.recharts-active-dot circle')!.getBoundingClientRect();
+      expect(status.getBoundingClientRect().right).toBeLessThan(marker.left);
+    });
   },
 });
