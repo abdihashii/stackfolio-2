@@ -13,7 +13,7 @@ function mockChartBounds() {
   // Happy DOM has no layout. Give the responsive chart a measurable viewport.
   const measure = HTMLElement.prototype.getBoundingClientRect;
   return spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
-    return this.classList.contains('recharts-wrapper') ? new DOMRect(0, 0, 800, 280) : measure.call(this);
+    return this.classList.contains('recharts-wrapper') ? new DOMRect(0, 0, 800, 212) : measure.call(this);
   });
 }
 
@@ -124,14 +124,16 @@ test('purchase correction updates both gains after save and a fresh mount', asyn
     expect(view.getByText('$80.00', { selector: 'p' })).toBeDefined();
     const chart = view.getByRole('application');
     await waitFor(() => {
-      const dots = chart.querySelectorAll('.recharts-line-dots')[0]!.querySelectorAll('.recharts-line-dot');
-      expect(dots).toHaveLength(points.length);
+      const line = chart.querySelector('.recharts-line-curve')!;
+      const coordinates = line.getAttribute('d')!.slice(1).split('L');
+      expect(coordinates).toHaveLength(points.length);
       const tick = (label: string) => view.getByText(label, { selector: 'tspan' }).parentElement!;
       const zeroY = Number(tick('$0').getAttribute('y'));
       const topY = Number(tick('$120').getAttribute('y'));
       for (const [index, point] of points.entries()) {
-        expect(dots[index].getAttribute('cx')).toBe(tick(point.date).getAttribute('x'));
-        const fractionOfScale = (zeroY - Number(dots[index].getAttribute('cy'))) / (zeroY - topY);
+        const [x, y] = coordinates[index].split(',').map(Number);
+        expect(x).toBeCloseTo(Number(tick(index === 0 ? 'Nov 22' : 'Nov 23').getAttribute('x')));
+        const fractionOfScale = (zeroY - y) / (zeroY - topY);
         expect(fractionOfScale * 120).toBeCloseTo(point.totalValue);
       }
     });
@@ -555,7 +557,7 @@ test('selecting Jan 6 highlights both points and shows stack value and cost basi
     );
     expect(view.getByText('Spot price snapshot · 06 Jan 2026, 20:00 UTC')).toBeDefined();
     const chart = view.getByRole('application');
-    await waitFor(() => expect(chart.querySelectorAll('.recharts-line-dot')).toHaveLength(4));
+    await waitFor(() => expect(chart.querySelectorAll('.recharts-line-curve')).toHaveLength(2));
     fireEvent.focus(chart);
     await view.findByText('2026-01-05', { selector: 'p' });
     fireEvent.keyDown(chart, { key: 'ArrowRight' });
@@ -572,6 +574,33 @@ test('selecting Jan 6 highlights both points and shows stack value and cost basi
   } finally {
     cleanup();
     client.clear();
+    bounds.mockRestore();
+  }
+});
+
+test('history keeps gaps independent and marks isolated values including zero', async () => {
+  const bounds = mockChartBounds();
+  try {
+    const points = [
+      { totalValue: 40, costBasis: null },
+      { totalValue: 42, costBasis: '35' },
+      { totalValue: null, costBasis: '35' },
+      { totalValue: 0, costBasis: null },
+      { totalValue: null, costBasis: '20' },
+    ].map((point, i) => ({ ...point, date: `2026-01-0${i + 1}`, quoteTimestamps: {} }));
+    const view = render(<Chart points={points} />);
+    const chart = view.getByRole('application');
+    await waitFor(() => {
+      const curves = chart.querySelectorAll('.recharts-line-curve');
+      expect(curves).toHaveLength(2);
+      for (const curve of curves) expect(curve.getAttribute('d')!.match(/M/g)).toHaveLength(2);
+      const dots = chart.querySelectorAll('.recharts-line-dot');
+      expect(dots).toHaveLength(2);
+      expect(dots[0].getAttribute('cy')).toBe(view.getByText('$0').parentElement!.getAttribute('y'));
+      expect(Number(dots[1].getAttribute('cx'))).toBeGreaterThan(Number(dots[0].getAttribute('cx')));
+    });
+  } finally {
+    cleanup();
     bounds.mockRestore();
   }
 });
