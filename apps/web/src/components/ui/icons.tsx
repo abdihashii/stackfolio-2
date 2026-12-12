@@ -48,3 +48,20 @@ export function RetryIcon() {
     </svg>
   );
 }
+
+export function ValueHistoryIcon() {
+  return (
+    <svg
+      aria-hidden="true"
+      className="size-4 shrink-0"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.75"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M4 18V5m0 13h16M7 14l4-4 3 2 5-6" />
+    </svg>
+  );
+}

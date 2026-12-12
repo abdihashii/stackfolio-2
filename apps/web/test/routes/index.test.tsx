@@ -17,6 +17,36 @@ function mockChartBounds() {
   });
 }
 
+test('chart range requests 30D by default and switches to 1Y and ALL', async () => {
+  const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity, retry: false } } });
+  client.setQueryData(['inventory', 1, 12], { inventory: [], total: 0 });
+  client.setQueryData(['itemTypes'], []);
+  client.setQueryData(['valuation'], { totalValue: 0, buyBalances: [], quote: { timestamp: '2026-01-05' } });
+  const browser: { fetch: (input: RequestInfo | URL) => Promise<Response> } = globalThis;
+  const requests: string[] = [];
+  const fetchSpy = spyOn(browser, 'fetch').mockImplementation(async (url) => {
+    requests.push(String(url).replace(/^.*?(?=\/inventory\/history)/, ''));
+    return Response.json({ currency: 'USD', points: [] });
+  });
+  const Home = Route.options.component!;
+  try {
+    const view = render(
+      <QueryClientProvider client={client}>
+        <Home />
+      </QueryClientProvider>,
+    );
+    await waitFor(() => expect(requests).toEqual(['/inventory/history?range=30D']));
+    fireEvent.click(view.getByRole('radio', { name: '1Y' }));
+    await waitFor(() => expect(requests.at(-1)).toBe('/inventory/history?range=1Y'));
+    fireEvent.click(view.getByRole('radio', { name: 'All' }));
+    await waitFor(() => expect(requests.at(-1)).toBe('/inventory/history?range=ALL'));
+  } finally {
+    cleanup();
+    client.clear();
+    fetchSpy.mockRestore();
+  }
+});
+
 test('purchase correction updates both gains after save and a fresh mount', async () => {
   const bought = '2026-11-22';
   const sold = '2026-11-23';

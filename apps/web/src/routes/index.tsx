@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 
 import { Chart } from '@/components/chart';
 import { Form } from '@/components/form';
+import { HistoryHeader } from '@/components/history-header';
 import { ItemCard } from '@/components/item-card';
 import { StackValueSummary } from '@/components/stack-value-summary';
 import { useDeleteItem } from '@/hooks/use-delete-item';
@@ -55,41 +56,7 @@ function Home() {
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,74fr)_minmax(0,85fr)] lg:gap-10">
         <StackValueSummary valuationQuery={valuationQuery} holdingsLoadFailed={inventoryQuery.isLoadingError} />
         <div className="min-w-0 space-y-4 rounded-lg border border-border bg-surface p-5">
-          <fieldset className="flex gap-1">
-            <legend>Chart range</legend>
-            <label className="rounded border border-black px-2 py-1 hover:cursor-pointer has-checked:bg-gray-900 has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-gray-900">
-              30D
-              <input
-                name="history-range"
-                type="radio"
-                checked={range === '30D'}
-                onChange={() => setRange('30D')}
-                className="sr-only"
-              />
-            </label>
-
-            <label className="rounded border border-black px-2 py-1 hover:cursor-pointer has-checked:bg-gray-900 has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-gray-900">
-              1Y
-              <input
-                name="history-range"
-                type="radio"
-                checked={range === '1Y'}
-                onChange={() => setRange('1Y')}
-                className="sr-only"
-              />
-            </label>
-
-            <label className="rounded border border-black px-2 py-1 hover:cursor-pointer has-checked:bg-gray-900 has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-gray-900">
-              All
-              <input
-                name="history-range"
-                type="radio"
-                checked={range === 'ALL'}
-                onChange={() => setRange('ALL')}
-                className="sr-only"
-              />
-            </label>
-          </fieldset>
+          <HistoryHeader range={range} onRangeChange={setRange} />
 
           <div>
             {historyQuery.isPending ? (
