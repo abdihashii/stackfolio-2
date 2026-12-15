@@ -78,7 +78,8 @@ export function StackValueSummary({ valuationQuery, holdingsLoadFailed = false }
     );
 
   return (
-    <div className="flex min-w-0 flex-col gap-1 pt-5">
+    // Reserve wrapped status text and Retry while the chart sits below the summary.
+    <div className="flex min-h-88 min-w-0 flex-col gap-1 pt-5 min-[20rem]:min-h-76 min-[24rem]:min-h-71 min-[32rem]:min-h-66 sm:min-h-73">
       <div className="mb-2 flex min-h-5 items-center justify-between gap-2">
         <h1 className="text-base leading-5 font-medium text-foreground">
           {hasPartialEstimate ? 'Known stack value' : 'Total stack value'}

@@ -102,7 +102,10 @@ function PartialPricingPreview({
 
 export const MissingSilver = meta.story({
   render: () => <PartialPricingPreview valuation={missingSilver} />,
-  play: async ({ canvas, userEvent }) => {
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    await document.fonts.ready;
+    const summary = canvasElement.firstElementChild!;
+    const height = summary.getBoundingClientRect().height;
     await expect(canvas.getByRole('heading', { name: 'Known stack value' })).toBeVisible();
     await expect(canvas.getByText('$1,500.00')).toBeVisible();
     await expect(canvas.getByText('Unavailable')).toBeVisible();
@@ -123,6 +126,7 @@ export const MissingSilver = meta.story({
     await expect(canvas.getByText(/Excludes 1 silver holding/)).toBeVisible();
     await userEvent.click(canvas.getByRole('button', { name: 'Retry' }));
     await expect(await canvas.findByText('$1,542.00')).toBeVisible();
+    await expect(summary.getBoundingClientRect().height).toBe(height);
   },
 });
 
