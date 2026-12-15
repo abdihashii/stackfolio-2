@@ -15,4 +15,8 @@
   --color-primary-pressed: #111214;
   --color-primary-disabled: #e2e2e2;
   --color-primary-disabled-foreground: #949494;
+  --color-error: #ae3535;
+  --color-field-hover: #949494;
+  --color-field-disabled: #f0f0f0;
+  --color-field-disabled-foreground: #949494;
 }

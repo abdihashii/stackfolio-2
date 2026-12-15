@@ -23,7 +23,7 @@ export function FormField({ id, label, error, 'aria-describedby': describedBy, c
         'aria-describedby': error ? [describedBy, errorId].filter(Boolean).join(' ') : describedBy,
         'aria-invalid': Boolean(error),
       })}
-      <p id={errorId} aria-live="polite" aria-atomic="true" className="min-h-4.5 leading-4.5 text-[#AE3535]">
+      <p id={errorId} aria-live="polite" aria-atomic="true" className="min-h-4.5 leading-4.5 text-error">
         {error}
       </p>
     </div>

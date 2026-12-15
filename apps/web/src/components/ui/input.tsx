@@ -6,13 +6,13 @@ export function Input({ className = '', ...props }: InputProps) {
   const ariaInvalid = props['aria-invalid'];
   const invalid = Boolean(ariaInvalid) && ariaInvalid !== 'false';
   const borderClasses = invalid
-    ? 'border-[#AE3535]'
-    : 'border-border enabled:hover:not-focus-visible:border-[#949494] focus-visible:border-foreground';
+    ? 'border-error'
+    : 'border-border enabled:hover:not-focus-visible:border-field-hover focus-visible:border-foreground';
 
   return (
     <input
       {...props}
-      className={`h-11.5 w-full min-w-0 rounded-md border bg-surface px-3 text-[13px] leading-5 text-foreground placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-foreground focus-visible:ring-offset-2 focus-visible:outline-hidden disabled:bg-[#F0F0F0] disabled:text-[#949494] ${borderClasses} ${className}`}
+      className={`h-11.5 w-full min-w-0 rounded-md border bg-surface px-3 text-[13px] leading-5 text-foreground placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-foreground focus-visible:ring-offset-2 focus-visible:outline-hidden disabled:bg-field-disabled disabled:text-field-disabled-foreground ${borderClasses} ${className}`}
     />
   );
 }
