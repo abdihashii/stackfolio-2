@@ -65,3 +65,34 @@ export function ValueHistoryIcon() {
     </svg>
   );
 }
+
+export function SpinnerIcon() {
+  return (
+    <svg
+      aria-hidden="true"
+      className="size-4 shrink-0 motion-safe:animate-spin"
+      viewBox="0 0 16 16"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.5"
+    >
+      <circle cx="8" cy="8" r="5.5" strokeOpacity="0.3" />
+      <path d="M8 2.5A5.5 5.5 0 0 1 13.5 8" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+export function AddIcon() {
+  return (
+    <svg
+      aria-hidden="true"
+      className="size-4"
+      viewBox="0 0 24 24"
+      stroke="currentColor"
+      strokeWidth="1.75"
+      strokeLinecap="round"
+    >
+      <path d="M5 12h14M12 5v14" />
+    </svg>
+  );
+}

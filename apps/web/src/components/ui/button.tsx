@@ -1,5 +1,7 @@
 import type { ComponentProps, ReactNode } from 'react';
 
+import { SpinnerIcon } from './icons';
+
 type ButtonProps = Omit<ComponentProps<'button'>, 'dangerouslySetInnerHTML' | 'children'> & {
   children: ReactNode;
   dangerouslySetInnerHTML?: never;
@@ -31,21 +33,7 @@ export function Button({
       aria-busy={loading || props['aria-busy']}
       className={`inline-flex h-12 w-full items-center justify-center gap-2 rounded-md text-sm leading-5 font-medium focus-visible:ring-2 focus-visible:ring-foreground focus-visible:ring-offset-2 focus-visible:outline-hidden ${stateClasses} ${className}`}
     >
-      {loading ? (
-        <svg
-          aria-hidden="true"
-          className="size-4 shrink-0 motion-safe:animate-spin"
-          viewBox="0 0 16 16"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.5"
-        >
-          <circle cx="8" cy="8" r="5.5" strokeOpacity="0.3" />
-          <path d="M8 2.5A5.5 5.5 0 0 1 13.5 8" strokeLinecap="round" />
-        </svg>
-      ) : (
-        icon
-      )}
+      {loading ? <SpinnerIcon /> : icon}
       {loading ? (loadingLabel ?? children) : children}
     </button>
   );
