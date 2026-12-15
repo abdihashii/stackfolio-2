@@ -36,31 +36,17 @@ const meta = preview.meta({
 
 export const Default = meta.story({
   play: async ({ canvas, userEvent, args }) => {
-    await userEvent.click(canvas.getByRole('button', { name: 'Add item' }));
-    await expect(args.onClick).toHaveBeenCalledTimes(1);
-  },
-});
-
-export const Hover = meta.story({
-  render: (args) => <Button {...args} data-hover />,
-  play: async ({ canvas }) => {
-    const button = canvas.getByRole('button');
-    await expect(button).toHaveStyle({ backgroundColor: '#414347' });
-  },
-});
-
-export const Pressed = meta.story({
-  render: (args) => <Button {...args} data-hover data-pressed />,
-  play: async ({ canvas }) => {
-    const button = canvas.getByRole('button');
-    await expect(button).toHaveStyle({ backgroundColor: '#111214' });
-  },
-});
-
-export const KeyboardFocus = meta.story({
-  play: async ({ canvas, userEvent }) => {
+    const button = canvas.getByRole('button', { name: 'Add item' });
     await userEvent.tab();
-    await expect(canvas.getByRole('button')).toHaveFocus();
+    await expect(button).toHaveFocus();
+    await userEvent.keyboard('{Enter}');
+    await expect(args.onClick).toHaveBeenCalledTimes(1);
+
+    await userEvent.hover(button);
+    await userEvent.pointer({ target: button, keys: '[MouseLeft>]' });
+    await expect(args.onClick).toHaveBeenCalledTimes(1);
+    await userEvent.pointer({ target: button, keys: '[/MouseLeft]' });
+    await expect(args.onClick).toHaveBeenCalledTimes(2);
   },
 });
 
