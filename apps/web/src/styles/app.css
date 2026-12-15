@@ -19,4 +19,12 @@
   --color-field-hover: #949494;
   --color-field-disabled: #f0f0f0;
   --color-field-disabled-foreground: #949494;
+  --color-feedback-success: #f1f7f3;
+  --color-feedback-success-border: #c9ded0;
+  --color-feedback-success-foreground: #28583b;
+  --color-feedback-error: #fcf5f5;
+  --color-feedback-error-border: #e5c7c7;
+  --color-feedback-error-foreground: #8a3030;
+  --color-feedback-neutral: #f5f5f5;
+  --color-feedback-description: #505458;
 }

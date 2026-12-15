@@ -15,14 +15,14 @@ export function InfoIcon() {
   );
 }
 
-export function WarningIcon() {
+export function WarningIcon({ stroke = '#505458' }: { stroke?: string }) {
   return (
     <svg
       aria-hidden="true"
       className="size-4 shrink-0"
       viewBox="0 0 24 24"
       fill="none"
-      stroke="#505458"
+      stroke={stroke}
       strokeWidth="1.75"
       strokeLinecap="round"
       strokeLinejoin="round"
@@ -93,6 +93,23 @@ export function AddIcon() {
       strokeLinecap="round"
     >
       <path d="M5 12h14M12 5v14" />
+    </svg>
+  );
+}
+
+export function CheckIcon() {
+  return (
+    <svg
+      aria-hidden="true"
+      className="size-4 shrink-0"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.75"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="m4 12 5 5L20 6" />
     </svg>
   );
 }
