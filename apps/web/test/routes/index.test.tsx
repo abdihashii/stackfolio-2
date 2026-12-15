@@ -47,6 +47,51 @@ test('chart range requests 30D by default and switches to 1Y and ALL', async () 
   }
 });
 
+test('history retries only the failed range and recovers when only cost basis is available', async () => {
+  const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity, retry: false } } });
+  client.setQueryData(['inventory', 1, 12], { inventory: [], total: 0 });
+  client.setQueryData(['itemTypes'], []);
+  client.setQueryData(['valuation'], { totalValue: 0, buyBalances: [], quote: { timestamp: '2026-01-05' } });
+  client.setQueryData(['history', '30D'], { range: '30D', currency: 'USD', points: [] });
+  const retry = Promise.withResolvers<Response>();
+  const browser: { fetch: (input: RequestInfo | URL) => Promise<Response> } = globalThis;
+  const fetchSpy = spyOn(browser, 'fetch').mockImplementation(async () =>
+    fetchSpy.mock.calls.length === 1 ? new Response(null, { status: 503 }) : retry.promise,
+  );
+  const bounds = mockChartBounds();
+  const Home = Route.options.component!;
+  try {
+    const view = render(
+      <QueryClientProvider client={client}>
+        <Home />
+      </QueryClientProvider>,
+    );
+    expect(view.getByText('No history yet')).toBeDefined();
+    fireEvent.click(view.getByRole('radio', { name: '1Y' }));
+    await view.findByText("Couldn't load history");
+    fireEvent.click(view.getByRole('button', { name: 'Retry' }));
+    await view.findByText('Loading history...');
+    expect(view.queryByRole('button', { name: 'Retry' })).toBeNull();
+    expect(fetchSpy).toHaveBeenCalledTimes(2);
+    for (const [url] of fetchSpy.mock.calls) expect(String(url)).toEndWith('/inventory/history?range=1Y');
+    retry.resolve(
+      Response.json({
+        range: '1Y',
+        currency: 'USD',
+        points: [{ date: '2026-01-05', totalValue: null, costBasis: '0.00', quoteTimestamps: {} }],
+      }),
+    );
+    await view.findByRole('application');
+    expect(view.getByRole('list', { name: 'Chart legend' })).toBeDefined();
+    expect(view.queryByText('Loading history...')).toBeNull();
+  } finally {
+    cleanup();
+    client.clear();
+    bounds.mockRestore();
+    fetchSpy.mockRestore();
+  }
+});
+
 test('purchase correction updates both gains after save and a fresh mount', async () => {
   const bought = '2026-11-22';
   const sold = '2026-11-23';

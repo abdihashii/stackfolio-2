@@ -1,4 +1,4 @@
-import { expect, fireEvent, waitFor } from 'storybook/test';
+import { expect, fireEvent, fn, waitFor } from 'storybook/test';
 
 import type { HistoryResponse } from '@/types/inventory.types';
 
@@ -6,6 +6,12 @@ import preview from '../../.storybook/preview';
 import { Chart } from './chart';
 
 const meta = preview.meta({ component: Chart });
+
+async function expectReservedSpace(container: HTMLElement) {
+  const legend = container.querySelector('ul')!;
+  const height = legend.parentElement!.getBoundingClientRect().height;
+  await expect(height).toBe(212 + 16 + legend.getBoundingClientRect().height);
+}
 
 function day(index: number, totalValue: number | null, costBasis: string | null): HistoryResponse['points'][number] {
   const timestamp = Date.UTC(2026, 9, 12 + index);
@@ -24,8 +30,9 @@ export const Daily = meta.story({
       6810, 6930, 8310, 8250, 8370, 8310, 8397.27,
     ].map((value, i) => day(i, value, i < 8 ? '400' : i < 21 ? '700' : i < 24 ? '6200' : '8000')),
   },
-  play: async ({ canvas, userEvent }) => {
+  play: async ({ canvas, canvasElement, userEvent }) => {
     const chart = await canvas.findByRole('application');
+    await expectReservedSpace(canvasElement);
     await expect(canvas.getByRole('list', { name: 'Chart legend' })).toBeVisible();
     await expect(await canvas.findByText('$9k')).toBeVisible();
     await userEvent.tab();
@@ -170,10 +177,54 @@ export const KeyboardAtBreakpoint = meta.story({
     await userEvent.tab();
     await userEvent.keyboard('{ArrowRight}');
     const status = canvas.getByRole('status');
-    await expect(status).toHaveTextContent('13 Oct 2026 UTC');
-    await waitFor(() => {
-      const marker = chart.querySelector('.recharts-active-dot circle')!.getBoundingClientRect();
-      expect(status.getBoundingClientRect().right).toBeLessThan(marker.left);
-    });
+    async function expectMiddlePointVisible() {
+      await expect(status).toHaveTextContent('13 Oct 2026 UTC');
+      await waitFor(() => {
+        const marker = chart.querySelector('.recharts-active-dot circle')!.getBoundingClientRect();
+        expect(status.getBoundingClientRect().right).toBeLessThan(marker.left);
+      });
+    }
+
+    await expectMiddlePointVisible();
+    await userEvent.keyboard('{Escape}');
+    const { left, top } = chart.getBoundingClientRect();
+    // Just left of the card midpoint, the nearest date is still on the right.
+    await fireEvent.pointerMove(chart, { clientX: left + 250, clientY: top + 80, pointerType: 'mouse' });
+    await expectMiddlePointVisible();
+  },
+});
+
+export const Loading = meta.story({
+  args: { loading: true },
+  play: async ({ canvas, canvasElement }) => {
+    await expectReservedSpace(canvasElement);
+    await expect(canvas.getByText('Loading history...')).toHaveAttribute('aria-live', 'polite');
+    await expect(canvas.queryByRole('list', { name: 'Chart legend' })).toBeNull();
+  },
+});
+
+export const Empty = meta.story({
+  args: { points: [] },
+  play: async ({ canvas, canvasElement }) => {
+    await expectReservedSpace(canvasElement);
+    await expect(canvas.getByText('No history yet')).toBeVisible();
+  },
+});
+
+export const Unavailable = meta.story({
+  args: { points: [day(0, null, null), day(1, null, null)] },
+  play: async ({ canvas, canvasElement }) => {
+    await expectReservedSpace(canvasElement);
+    await expect(canvas.getByText('Historical values unavailable')).toBeVisible();
+  },
+});
+
+export const RequestFailed = meta.story({
+  args: { onRetry: fn() },
+  play: async ({ canvas, canvasElement, userEvent, args }) => {
+    await expectReservedSpace(canvasElement);
+    await expect(canvas.getByRole('alert')).toHaveTextContent("Couldn't load history");
+    await userEvent.click(canvas.getByRole('button', { name: 'Retry' }));
+    if ('onRetry' in args) await expect(args.onRetry).toHaveBeenCalledTimes(1);
   },
 });

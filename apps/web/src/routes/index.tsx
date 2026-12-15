@@ -58,24 +58,13 @@ function Home() {
         <div className="min-w-0 space-y-4 rounded-lg border border-border bg-surface p-5">
           <HistoryHeader range={range} onRangeChange={setRange} />
 
-          <div>
-            {historyQuery.isPending ? (
-              <p role="status">Loading history...</p>
-            ) : historyQuery.isError ? (
-              <>
-                <p role="alert">{historyQuery.error.message}</p>
-                <button type="button" onClick={() => historyQuery.refetch()}>
-                  retry
-                </button>
-              </>
-            ) : historyQuery.data.points.length === 0 ? (
-              <p>No history. Record your first purchase to see it here.</p>
-            ) : historyQuery.data.points.every((point) => point.totalValue === null && point.costBasis === null) ? (
-              <p role="alert">Historical values are unavailable for this range.</p>
-            ) : (
-              <Chart points={historyQuery.data.points} />
-            )}
-          </div>
+          {historyQuery.isPending || (historyQuery.isError && historyQuery.isFetching) ? (
+            <Chart loading />
+          ) : historyQuery.isError ? (
+            <Chart onRetry={() => historyQuery.refetch()} />
+          ) : (
+            <Chart points={historyQuery.data.points} />
+          )}
         </div>
       </div>
 
