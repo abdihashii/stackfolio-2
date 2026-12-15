@@ -144,6 +144,40 @@ export const InspectGap = meta.story({
   },
 });
 
+export const InlineInspection = meta.story({
+  args: {
+    points: [
+      day(0, 420, '394'),
+      { ...day(1, 1_234_567.89, null), quoteTimestamps: { gold: 1791763200, silver: 1791849600 } },
+      day(2, null, '394'),
+    ],
+  },
+  decorators: [
+    (Story) => (
+      <div className="w-[206px]">
+        <Story />
+      </div>
+    ),
+  ],
+  play: async ({ canvas, userEvent }) => {
+    await document.fonts.ready;
+    const legend = canvas.getByRole('list', { name: 'Chart legend' });
+    const legendTop = () => legend.getBoundingClientRect().top;
+    const closed = legendTop();
+    await userEvent.tab();
+    const open = legendTop();
+    await expect(open).toBeGreaterThan(closed);
+    await userEvent.keyboard('{ArrowRight}');
+    await expect(canvas.getByRole('status')).toHaveTextContent('missing its total paid');
+    await expect(legendTop()).toBe(open);
+    await userEvent.keyboard('{ArrowRight}');
+    await expect(canvas.getByRole('status')).toHaveTextContent('Stack value Unavailable');
+    await expect(legendTop()).toBe(open);
+    await userEvent.keyboard('{Escape}');
+    await expect(legendTop()).toBe(closed);
+  },
+});
+
 export const InspectQuotes = meta.story({
   args: {
     points: [

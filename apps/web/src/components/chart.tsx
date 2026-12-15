@@ -231,7 +231,7 @@ function HistoryPlot({ points }: Pick<HistoryResponse, 'points'>) {
         className={`top-0 z-10 w-59 max-w-full @min-[520px]:absolute ${cardOnLeft ? 'left-0' : 'right-0'}`}
       >
         {point && (
-          <div className="space-y-1.75 rounded-md border border-border bg-surface p-3.5 text-sm leading-4.5 text-muted-foreground shadow-sm">
+          <div className="space-y-1.75 rounded-md border border-border bg-surface p-3.5 text-sm leading-4.5 text-muted-foreground shadow-sm @max-[520px]:min-h-52 @max-[236px]:min-h-56">
             <p className="text-[13px] leading-4 font-semibold text-foreground">
               {fullDate.format(new Date(point.date))} UTC
             </p>
