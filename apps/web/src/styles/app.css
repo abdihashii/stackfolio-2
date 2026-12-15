@@ -11,4 +11,8 @@
   --color-interactive-pressed: var(--color-stackfolio-gray);
   --color-nav-foreground: #505458;
   --color-muted-foreground: #686b70;
+  --color-primary-hover: #414347;
+  --color-primary-pressed: #111214;
+  --color-primary-disabled: #e2e2e2;
+  --color-primary-disabled-foreground: #949494;
 }

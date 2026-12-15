@@ -20,8 +20,8 @@ export function Button({
 }: ButtonProps) {
   const stateClasses =
     disabled && !loading
-      ? 'bg-[#e2e2e2] text-[#949494]'
-      : 'bg-foreground text-surface enabled:cursor-pointer enabled:hover:bg-[#414347] enabled:active:bg-[#111214]';
+      ? 'bg-primary-disabled text-primary-disabled-foreground'
+      : 'bg-foreground text-surface enabled:cursor-pointer enabled:hover:bg-primary-hover enabled:active:bg-primary-pressed';
 
   return (
     <button
