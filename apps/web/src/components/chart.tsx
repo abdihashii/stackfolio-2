@@ -6,6 +6,7 @@ import {
   LineChart,
   Text,
   Tooltip,
+  useChartWidth,
   usePlotArea,
   XAxis,
   type XAxisTickContentProps,
@@ -57,6 +58,9 @@ function PlotBounds({ ref }: { ref: React.Ref<SVGRectElement> }) {
 function HistoryLines({ points }: Pick<HistoryResponse, 'points'>) {
   'use memo';
 
+  const width = useChartWidth();
+  // Ease into the full margin by 400px without shrinking the plot as the chart grows.
+  const tickMargin = width == null ? 22 : Math.max(8, Math.min(22, width - 378));
   const dates =
     points.length <= 5
       ? points.map((point) => point.date)
@@ -86,7 +90,7 @@ function HistoryLines({ points }: Pick<HistoryResponse, 'points'>) {
         width="auto"
         tickCount={4}
         tick={tick}
-        tickMargin={22}
+        tickMargin={tickMargin}
         axisLine={false}
         tickLine={false}
         tickFormatter={(value) => compactUsd.format(value).replace('K', 'k')}

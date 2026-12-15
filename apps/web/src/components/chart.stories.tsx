@@ -162,6 +162,45 @@ export const InspectQuotes = meta.story({
   },
 });
 
+export const NarrowPhone = meta.story({
+  args: { points: [day(0, 420, '394'), day(1, 450, '394'), day(2, 430, '394')] },
+  decorators: [
+    (Story) => (
+      <div data-testid="chart-container" className="w-[246px]">
+        <Story />
+      </div>
+    ),
+  ],
+  play: async ({ canvas }) => {
+    const chart = await canvas.findByRole('application');
+    await canvas.findByText('$0');
+    await waitFor(() => {
+      const grid = chart.querySelector('.recharts-cartesian-grid-horizontal line')!.getBoundingClientRect();
+      const labels = canvas.getAllByText(/^\$\d/);
+      expect(labels.length).toBeGreaterThan(1);
+      for (const label of labels) {
+        const bounds = label.getBoundingClientRect();
+        expect(bounds.left).toBeGreaterThanOrEqual(chart.getBoundingClientRect().left - 1);
+        expect(grid.left - bounds.right).toBeGreaterThanOrEqual(8);
+        expect(grid.left - bounds.right).toBeLessThanOrEqual(16);
+      }
+    });
+
+    const container = canvas.getByTestId('chart-container');
+    async function plotWidth(width: number) {
+      container.style.width = `${width}px`;
+      await waitFor(() => expect(chart.querySelector('svg')).toHaveAttribute('width', String(width)));
+      return chart.querySelector('.recharts-cartesian-grid-horizontal line')!.getBoundingClientRect().width;
+    }
+    try {
+      const before = await plotWidth(399);
+      await expect(await plotWidth(400)).toBeGreaterThanOrEqual(before);
+    } finally {
+      container.style.removeProperty('width');
+    }
+  },
+});
+
 export const KeyboardAtBreakpoint = meta.story({
   args: { points: [day(0, 120, '110'), day(1, 150, '110'), day(2, 135, '110')] },
   decorators: [
