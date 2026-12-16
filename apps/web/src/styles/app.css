@@ -1,6 +1,7 @@
 @import 'tailwindcss' source('../');
 
 @theme {
+  --shadow-popover: 0 8px 24px #2426291a;
   --color-surface: #ffffff;
   --color-stackfolio-gray: #dddedf;
   --color-foreground: #242629;
