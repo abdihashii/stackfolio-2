@@ -6,6 +6,16 @@ import { Input } from './input';
 
 const meta = preview.meta({
   component: Input,
+  argTypes: {
+    placeholder: { control: 'text' },
+    type: { control: 'select', options: ['text', 'number'] },
+    disabled: { control: 'boolean' },
+    'aria-invalid': { name: 'invalid', control: 'boolean' },
+    'aria-label': { table: { disable: true } },
+    inputMode: { table: { disable: true } },
+    step: { table: { disable: true } },
+    defaultValue: { table: { disable: true } },
+  },
   decorators: [
     (Story) => (
       <div style={{ maxWidth: 336, marginInline: 'auto' }}>
@@ -16,7 +26,13 @@ const meta = preview.meta({
 });
 
 export const Default = meta.story({
-  args: { 'aria-label': 'Item name', placeholder: 'Enter an item name' },
+  args: {
+    'aria-label': 'Item name',
+    placeholder: 'Enter an item name',
+    type: 'text',
+    disabled: false,
+    'aria-invalid': false,
+  },
   play: async ({ canvas, userEvent }) => {
     const input = canvas.getByRole('textbox', { name: 'Item name' });
     await expect(input).toHaveStyle({ height: '46px', paddingLeft: '12px', borderRadius: '6px' });

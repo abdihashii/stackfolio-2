@@ -14,7 +14,11 @@ const meta = preview.meta({
     loadingLabel: 'Adding…',
     onClick: fn(),
   },
-  argTypes: { icon: { control: false } },
+  argTypes: {
+    children: { name: 'label', control: 'text' },
+    icon: { table: { disable: true } },
+    onClick: { table: { disable: true } },
+  },
   decorators: [
     (Story) => (
       <div style={{ maxWidth: 336, marginInline: 'auto' }}>

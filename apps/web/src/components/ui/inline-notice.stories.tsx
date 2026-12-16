@@ -6,7 +6,10 @@ import { InlineNotice } from './inline-notice';
 
 const meta = preview.meta({
   component: InlineNotice,
-  argTypes: { action: { control: false } },
+  argTypes: {
+    variant: { control: 'select', options: ['success', 'error', 'warning', 'neutral'] },
+    action: { table: { disable: true } },
+  },
   decorators: [
     (Story) => (
       <div style={{ maxWidth: 310, marginInline: 'auto' }}>

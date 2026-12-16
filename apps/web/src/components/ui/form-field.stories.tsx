@@ -9,9 +9,16 @@ const meta = preview.meta({
   component: FormField,
   args: {
     label: 'Quantity',
-    children: (control) => <input {...control} className="min-w-0 border" />,
+    children: (control) => <Input {...control} />,
   },
-  argTypes: { children: { control: false } },
+  argTypes: {
+    label: { control: 'text', table: { type: { summary: 'ReactNode' } } },
+    help: { control: 'text', type: 'string', description: 'Help shown beside the label in an info popover.' },
+    error: { control: 'text', type: 'string', description: 'Inline validation message below the control.' },
+    id: { table: { disable: true } },
+    'aria-describedby': { table: { disable: true } },
+    children: { table: { disable: true } },
+  },
   decorators: [
     (Story) => (
       <div style={{ maxWidth: 336, marginInline: 'auto' }}>
@@ -70,19 +77,13 @@ export const HelpWithError = meta.story({
     error: 'Enter at most two decimal places.',
     children: (control) => <Input {...control} defaultValue="12.345" />,
   },
-  render: (args) => (
-    <div className="w-84 max-w-[90vw]">
-      <p id="currency">Amounts in USD.</p>
-      <FormField {...args} aria-describedby="currency" />
-    </div>
-  ),
   play: async ({ canvas, userEvent }) => {
     const input = canvas.getByRole('textbox', { name: 'Total paid' });
     await expect(input).toBeInvalid();
     await userEvent.hover(canvas.getByRole('button', { name: 'About Total paid' }));
     const dialog = await screen.findByRole('dialog', { name: 'About Total paid' });
     await expect(dialog).toBeVisible();
-    await expect(input).toHaveAccessibleDescription(`Amounts in USD. ${receiptHelp} Enter at most two decimal places.`);
+    await expect(input).toHaveAccessibleDescription(`${receiptHelp} Enter at most two decimal places.`);
     const error = canvas.getByText('Enter at most two decimal places.');
     await expect(error).toBeVisible();
     await waitFor(() => {
@@ -142,26 +143,34 @@ export const Validation = meta.story({
           id="quantity"
           aria-describedby="guidance"
           error={invalid ? 'Enter a quantity.' : undefined}
-        />
-        <p id="guidance">Use whole numbers.</p>
-        <button type="button" onClick={() => setInvalid(!invalid)}>
-          Toggle error
-        </button>
+        >
+          {(control) => (
+            <Input
+              {...control}
+              onBlur={(event) => setInvalid(!event.currentTarget.value.trim())}
+              onChange={() => setInvalid(false)}
+            />
+          )}
+        </FormField>
+        <span id="guidance" hidden>
+          Use whole numbers.
+        </span>
       </>
     );
   },
-  play: async ({ canvas, userEvent }) => {
+  play: async ({ canvas, canvasElement, userEvent }) => {
     const input = canvas.getByRole('textbox', { name: 'Quantity' });
-    const toggle = canvas.getByRole('button', { name: 'Toggle error' });
-    const top = toggle.getBoundingClientRect().top;
+    const height = canvasElement.getBoundingClientRect().height;
     await expect(input).toHaveAttribute('id', 'quantity');
     await expect(input).toHaveAccessibleDescription('Use whole numbers.');
-    await userEvent.click(toggle);
+    await userEvent.click(input);
+    await userEvent.tab();
     await expect(input).toBeInvalid();
     await expect(input).toHaveAccessibleDescription('Use whole numbers. Enter a quantity.');
     await expect(canvas.getByText('Enter a quantity.')).toHaveAttribute('aria-live', 'polite');
-    await expect(toggle.getBoundingClientRect().top).toBe(top);
-    await userEvent.click(toggle);
+    await expect(canvasElement.getBoundingClientRect().height).toBe(height);
+    await userEvent.type(input, '1');
+    await expect(input).toBeValid();
     await expect(input).toHaveAccessibleDescription('Use whole numbers.');
   },
 });
