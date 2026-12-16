@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { expect } from 'storybook/test';
+import { expect, screen, waitFor } from 'storybook/test';
 
 import preview from '../../../.storybook/preview';
 import { FormField } from './form-field';
+import { Input } from './input';
 
 const meta = preview.meta({
   component: FormField,
@@ -27,6 +28,70 @@ export const Default = meta.story({
     await expect(input).toHaveFocus();
     await expect(input).not.toHaveAttribute('aria-describedby');
     await expect(input).toBeValid();
+  },
+});
+
+const receiptHelp = 'Enter the whole purchase total, including premiums, tax, and shipping.';
+
+export const WithHelp = meta.story({
+  args: {
+    label: 'Total paid (USD, optional)',
+    help: receiptHelp,
+    children: (control) => <Input {...control} inputMode="decimal" />,
+  },
+  parameters: { layout: 'centered' },
+  render: (args) => (
+    <div className="w-84 max-w-[90vw]">
+      <FormField {...args} />
+    </div>
+  ),
+  play: async ({ canvas, userEvent }) => {
+    const input = canvas.getByRole('textbox', { name: 'Total paid (USD, optional)' });
+    const trigger = canvas.getByRole('button', { name: 'About Total paid (USD, optional)' });
+    await expect(input).toHaveAccessibleDescription(receiptHelp);
+    await userEvent.click(canvas.getByText('Total paid (USD, optional)'));
+    await expect(input).toHaveFocus();
+    await userEvent.tab({ shift: true });
+    await expect(trigger).toHaveFocus();
+    await userEvent.keyboard('{Enter}');
+    const dialog = await screen.findByRole('dialog', { name: 'About Total paid (USD, optional)' });
+    await expect(dialog).toHaveTextContent(receiptHelp);
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(trigger).toHaveFocus());
+    await userEvent.tab();
+    await expect(input).toHaveFocus();
+  },
+});
+
+export const HelpWithError = meta.story({
+  args: {
+    label: <span>Total paid</span>,
+    help: receiptHelp,
+    error: 'Enter at most two decimal places.',
+    children: (control) => <Input {...control} defaultValue="12.345" />,
+  },
+  render: (args) => (
+    <div className="w-84 max-w-[90vw]">
+      <p id="currency">Amounts in USD.</p>
+      <FormField {...args} aria-describedby="currency" />
+    </div>
+  ),
+  play: async ({ canvas, userEvent }) => {
+    const input = canvas.getByRole('textbox', { name: 'Total paid' });
+    await expect(input).toBeInvalid();
+    await userEvent.hover(canvas.getByRole('button', { name: 'About Total paid' }));
+    const dialog = await screen.findByRole('dialog', { name: 'About Total paid' });
+    await expect(dialog).toBeVisible();
+    await expect(input).toHaveAccessibleDescription(`Amounts in USD. ${receiptHelp} Enter at most two decimal places.`);
+    const error = canvas.getByText('Enter at most two decimal places.');
+    await expect(error).toBeVisible();
+    await waitFor(() => {
+      const popup = dialog.getBoundingClientRect();
+      for (const element of [input, error]) {
+        const bounds = element.getBoundingClientRect();
+        expect(popup.bottom <= bounds.top || popup.top >= bounds.bottom).toBe(true);
+      }
+    });
   },
 });
 
