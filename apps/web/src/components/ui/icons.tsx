@@ -113,3 +113,19 @@ export function CheckIcon() {
     </svg>
   );
 }
+
+export function GoldIcon() {
+  return (
+    <svg aria-hidden="true" className="size-4 shrink-0" viewBox="4 -4 32 32">
+      <circle cx="20" cy="12" r="9" fill="#E8D8AB" stroke="#9B8040" strokeWidth="1.5" />
+    </svg>
+  );
+}
+
+export function SilverIcon() {
+  return (
+    <svg aria-hidden="true" className="size-4 shrink-0" viewBox="-4 4 32 32">
+      <circle cx="12" cy="20" r="9" fill="#E2E4E5" stroke="#73787D" strokeWidth="1.5" />
+    </svg>
+  );
+}
