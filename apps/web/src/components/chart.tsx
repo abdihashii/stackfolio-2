@@ -22,7 +22,7 @@ import { InfoIcon, RetryIcon, WarningIcon } from './ui/icons';
 const plotHeight = 212;
 const stackColor = 'var(--color-foreground)';
 const costColor = 'var(--color-muted-foreground)';
-const tick = { fill: costColor, fontSize: 13, fontFamily: 'Arial, sans-serif' };
+const tick = { fill: costColor, fontSize: 13 };
 const compactUsd = new Intl.NumberFormat('en-US', {
   style: 'currency',
   currency: 'USD',
@@ -319,7 +319,7 @@ export function Chart(props: ChartProps) {
       ) : (
         <div
           style={{ minHeight: plotHeight }}
-          className={`flex flex-col justify-center gap-2 rounded-md border p-3 ${failed ? 'border-[#E5C7C7] bg-[#FCF5F5]' : 'border-border bg-[#F5F5F5]'}`}
+          className={`flex flex-col justify-center gap-2 rounded-md border p-3 ${failed ? 'border-feedback-error-border bg-feedback-error' : 'border-border bg-[#F5F5F5]'}`}
         >
           <div role={failed ? 'alert' : undefined} className="space-y-2">
             <p

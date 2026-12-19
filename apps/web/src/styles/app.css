@@ -1,6 +1,14 @@
 @import 'tailwindcss' source('../');
 
+@font-face {
+  font-family: 'Inter';
+  src: url('@fontsource-variable/inter/files/inter-latin-wght-normal.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+}
+
 @theme {
+  --font-sans: 'Inter', system-ui, sans-serif;
   --shadow-popover: 0 8px 24px #2426291a;
   --color-surface: #ffffff;
   --color-stackfolio-gray: #dddedf;
@@ -16,6 +24,12 @@
   --color-primary-pressed: #111214;
   --color-primary-disabled: #e2e2e2;
   --color-primary-disabled-foreground: #949494;
+  --color-secondary-border: #85888c;
+  --color-secondary-hover: #f6f5f0;
+  --color-secondary-pressed: #e2e2e2;
+  --color-destructive: #8a3030;
+  --color-destructive-hover: #742828;
+  --color-destructive-pressed: #581e1e;
   --color-error: #ae3535;
   --color-field-hover: #949494;
   --color-field-disabled: #f0f0f0;

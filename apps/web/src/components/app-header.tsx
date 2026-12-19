@@ -10,9 +10,7 @@ export function AppHeader() {
         className="flex min-h-11 w-fit shrink-0 items-center gap-2.5 rounded-md text-[12px] leading-4 wrap-anywhere antialiased [font-synthesis:none] focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:outline-foreground"
       >
         <img src="/stackfolio.svg" width={32} height={32} alt="" />
-        <div className="font-['Inter',system-ui,sans-serif] text-[28px] leading-9 font-semibold tracking-[-0.04em] text-foreground">
-          StackFolio
-        </div>
+        <div className="text-[28px] leading-9 font-semibold tracking-[-0.04em] text-foreground">StackFolio</div>
       </Link>
       <nav aria-label="Main" className="flex flex-wrap items-center gap-2 sm:flex-1">
         <NavItem upcoming>Overview</NavItem>
