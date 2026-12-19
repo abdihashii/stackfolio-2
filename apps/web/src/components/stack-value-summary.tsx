@@ -115,7 +115,7 @@ export function StackValueSummary({ valuationQuery, holdingsLoadFailed = false }
         <span>Unrealized gain/loss</span>
         <span className="font-semibold wrap-anywhere">
           {valuationQuery.isPending
-            ? 'Loading...'
+            ? 'Loading'
             : valuationQuery.isError
               ? 'Unavailable'
               : stackUnrealizedGain == null
@@ -130,7 +130,7 @@ export function StackValueSummary({ valuationQuery, holdingsLoadFailed = false }
         {valuationQuery.isPending ? (
           <>
             <InfoIcon />
-            Loading your stack value…
+            Loading your stack value
           </>
         ) : valuationQuery.isLoadingError ? (
           <>

@@ -271,7 +271,7 @@ export const Loading = meta.story({
   args: { loading: true },
   play: async ({ canvas, canvasElement }) => {
     await expectReservedSpace(canvasElement);
-    await expect(canvas.getByText('Loading history...')).toHaveAttribute('aria-live', 'polite');
+    await expect(canvas.getByText('Loading history')).toHaveAttribute('aria-live', 'polite');
     await expect(canvas.queryByRole('list', { name: 'Chart legend' })).toBeNull();
   },
 });

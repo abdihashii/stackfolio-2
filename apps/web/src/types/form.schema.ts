@@ -25,21 +25,6 @@ export const acquisitionDateSchema = z.iso
   });
 export type AcquisitionDate = z.infer<typeof acquisitionDateSchema>;
 
-export const buySchema = z.object({
-  item_type_id: z.uuid(),
-  quantity: z.number().int().positive().max(2147483647),
-  acquisition_date: acquisitionDateSchema,
-  total_paid: z
-    .string()
-    .trim()
-    .refine((raw) => raw === '' || isReceiptAmount(raw), {
-      message: 'Enter a nonnegative USD amount with at most two decimal places.',
-    })
-    .transform((raw) => (raw === '' ? undefined : raw)),
-});
-export type BuyFormInput = z.input<typeof buySchema>;
-export type BuyFormValues = z.infer<typeof buySchema>;
-
 export const acquisitionDateTextSchema = z
   .string()
   .transform((text, ctx) => {
@@ -53,3 +38,22 @@ export const acquisitionDateTextSchema = z
     return iso;
   })
   .pipe(acquisitionDateSchema);
+
+export const buySchema = z.object({
+  item_type_id: z.uuid('Select an item type.'),
+  quantity: z
+    .number('Enter a quantity.')
+    .int('Enter a whole number.')
+    .min(1, 'Enter at least 1.')
+    .max(2147483647, 'Enter at most 2,147,483,647.'),
+  acquisition_date: acquisitionDateTextSchema,
+  total_paid: z
+    .string()
+    .trim()
+    .refine((raw) => raw === '' || isReceiptAmount(raw), {
+      message: 'Enter a nonnegative USD amount with at most two decimal places.',
+    })
+    .transform((raw) => (raw === '' ? undefined : raw)),
+});
+export type BuyFormInput = z.input<typeof buySchema>;
+export type BuyFormValues = z.infer<typeof buySchema>;

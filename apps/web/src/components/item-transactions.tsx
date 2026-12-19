@@ -54,7 +54,7 @@ export const ItemTransactions = ({
   return (
     <div className="flex w-full flex-col gap-2 rounded-md border border-gray-300 px-4 py-2">
       {itemTransactionsQuery.isPending ? (
-        <p>Loading transactions...</p>
+        <p>Loading transactions</p>
       ) : itemTransactionsQuery.isError ? (
         <div>
           <p>Error loading transactions.</p>

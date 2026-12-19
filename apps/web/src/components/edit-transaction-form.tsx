@@ -116,7 +116,7 @@ export const EditTransactionForm = ({
 
       <div className="flex gap-3">
         <button type="submit" disabled={disabled} className="text-blue-500 hover:cursor-pointer hover:underline">
-          {isSaving ? 'Saving...' : 'Save'}
+          {isSaving ? 'Saving' : 'Save'}
         </button>
         <button
           type="button"

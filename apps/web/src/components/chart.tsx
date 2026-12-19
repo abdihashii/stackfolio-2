@@ -281,7 +281,7 @@ export function Chart(props: ChartProps) {
   const failed = 'onRetry' in props;
   const announcement =
     'loading' in props
-      ? 'Loading history...'
+      ? 'Loading history'
       : failed
         ? ''
         : hasValues

@@ -10,7 +10,7 @@ import { Input } from './input';
 
 const eagle = 'f50135ed-602b-42af-96b3-46c656b508d5';
 const maple = 'fab67367-f66c-4812-b601-0469cf0055c0';
-const searchPlaceholder = 'Search items...';
+const searchPlaceholder = 'Search items';
 const onSubmit = fn();
 const meta = preview.meta({
   component: Combobox,
@@ -111,6 +111,21 @@ async function focusedSearch(placeholder = searchPlaceholder) {
 export const Default = meta.story({});
 
 export const Selected = meta.story({ args: { value: eagle } });
+
+export const LongSelection = Selected.extend({
+  decorators: [
+    (Story) => (
+      <div className="w-40">
+        <Story />
+      </div>
+    ),
+  ],
+  play: async ({ canvas }) => {
+    const label = canvas.getByText('American Silver Eagle, 1 oz');
+    await expect(label.scrollWidth).toBeLessThanOrEqual(label.clientWidth);
+    await expect(label.clientHeight).toBeGreaterThan(20);
+  },
+});
 
 export const Hover = Selected.extend({
   decorators: [

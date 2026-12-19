@@ -43,7 +43,7 @@ export function Combobox({
   onBlur,
   disabled,
   placeholder = 'Select an item',
-  searchPlaceholder = 'Search items...',
+  searchPlaceholder = 'Search items',
   emptyDescription,
   ...trigger
 }: ComboboxProps) {
@@ -99,9 +99,9 @@ export function Combobox({
           )
             leaveField();
         }}
-        className="flex h-11.5 w-full min-w-0 items-center justify-between gap-2 rounded-md border border-field-border bg-surface px-3 text-left text-sm/5 text-foreground focus-visible:border-foreground focus-visible:ring-2 focus-visible:ring-foreground focus-visible:ring-offset-2 focus-visible:ring-offset-surface focus-visible:outline-hidden enabled:hover:not-focus-visible:not-aria-expanded:border-field-hover disabled:border-border disabled:bg-field-disabled disabled:text-field-disabled-foreground aria-expanded:border-foreground aria-invalid:border-error!"
+        className="flex min-h-11.5 w-full min-w-0 items-center justify-between gap-2 rounded-md border border-field-border bg-surface px-3 text-left text-sm/5 text-foreground focus-visible:border-foreground focus-visible:ring-2 focus-visible:ring-foreground focus-visible:ring-offset-2 focus-visible:ring-offset-surface focus-visible:outline-hidden enabled:hover:not-focus-visible:not-aria-expanded:border-field-hover disabled:border-border disabled:bg-field-disabled disabled:text-field-disabled-foreground aria-expanded:border-foreground aria-invalid:border-error!"
       >
-        <span className={selected || disabled ? 'truncate' : 'truncate text-muted-foreground'}>
+        <span className={selected || disabled ? 'wrap-anywhere' : 'wrap-anywhere text-muted-foreground'}>
           {selected?.label ?? placeholder}
         </span>
         <svg

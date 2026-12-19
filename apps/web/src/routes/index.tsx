@@ -3,9 +3,9 @@ import { createFileRoute } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
 
 import { Chart } from '@/components/chart';
-import { Form } from '@/components/form';
 import { HistoryHeader } from '@/components/history-header';
 import { ItemCard } from '@/components/item-card';
+import { PurchaseCard } from '@/components/purchase-card';
 import { StackValueSummary } from '@/components/stack-value-summary';
 import { useDeleteItem } from '@/hooks/use-delete-item';
 import { usePurchaseItem } from '@/hooks/use-purchase-item';
@@ -36,8 +36,8 @@ function Home() {
     queryFn: () => fetchHistory(range),
   });
 
-  const { form, purchaseItemMutation, onPurchaseItem } = usePurchaseItem(inventoryQuery.isPending, setPage);
-  const isBusyWithoutDelete = form.formState.isSubmitting || purchaseItemMutation.isPending || inventoryQuery.isPending;
+  const purchase = usePurchaseItem(itemTypesQuery.data, setPage, inventoryQuery);
+  const isBusyWithoutDelete = purchase.form.formState.isSubmitting || purchase.saving || inventoryQuery.isPending;
   const { deleteItemMutation, onDeleteItem } = useDeleteItem(isBusyWithoutDelete);
 
   const isBusy = isBusyWithoutDelete || deleteItemMutation.isPending;
@@ -68,9 +68,18 @@ function Home() {
         </div>
       </div>
 
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_23rem]">
+        <div className="min-w-0 lg:col-start-2 lg:row-start-1">
+          <PurchaseCard
+            {...purchase}
+            disabled={inventoryQuery.isPending || deleteItemMutation.isPending}
+            itemTypes={itemTypesQuery.data}
+            catalogFailed={!itemTypesQuery.data && itemTypesQuery.error !== null}
+            retryCatalog={itemTypesQuery.refetch}
+          />
+        </div>
         {inventoryQuery.isPending ? (
-          <p>loading...</p>
+          <p>loading</p>
         ) : inventoryQuery.isError ? (
           <div>
             <p>{inventoryQuery.error.message}</p>
@@ -106,7 +115,7 @@ function Home() {
                 );
               })
             ) : totalItems === 0 ? (
-              <p>No inventory yet. Add your first item below.</p>
+              <p>No inventory yet. Add your first item.</p>
             ) : (
               <p>No items on this page.</p>
             )}
@@ -133,22 +142,6 @@ function Home() {
               </button>
             </div>
           </div>
-        )}
-
-        {itemTypesQuery.isPending ? (
-          <p>Loading item types...</p>
-        ) : itemTypesQuery.isError ? (
-          <p>{itemTypesQuery.error.message}</p>
-        ) : itemTypesQuery.data.length === 0 ? (
-          <p>Item types are empty. Please refresh.</p>
-        ) : (
-          <Form
-            form={form}
-            onSubmit={onPurchaseItem}
-            purchasingItemError={purchaseItemMutation.error?.message ?? ''}
-            isBusy={isBusy}
-            itemTypes={itemTypesQuery.data}
-          />
         )}
       </div>
     </main>

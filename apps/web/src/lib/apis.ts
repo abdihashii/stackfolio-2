@@ -19,21 +19,17 @@ export const fetchInventory = async (page = 1, limit = 12): Promise<{ inventory:
   return data;
 };
 
-export const recordBuy = async (payload: BuyFormValues): Promise<Item> => {
-  // TODO: show user-facing API validation messages on submit; keep unexpected errors generic.
+export class PurchaseRejected extends Error {}
+
+export const recordBuy = async (payload: BuyFormValues): Promise<void> => {
   const res = await fetch(`${backendUrlPath}/inventory`, {
     method: 'POST',
-    headers: {
-      'Content-type': 'application/json',
-    },
+    headers: { 'Content-type': 'application/json' },
     body: JSON.stringify(payload),
   });
-  const data = await res.json();
-  if (!res.ok) {
-    const message = Array.isArray(data.message) ? data.message.join(', ') : data.message;
-    throw new Error(typeof message === 'string' && message.trim() ? message : 'Could not create item.');
-  }
-  return data;
+  if (res.redirected) throw new Error('Purchase unconfirmed.');
+  if (res.status === 400 || res.status === 404) throw new PurchaseRejected();
+  if (res.status !== 201) throw new Error('Purchase unconfirmed.');
 };
 
 export const deleteItem = async (id: string): Promise<void> => {

@@ -12,7 +12,7 @@ const meta = preview.meta({
     icon: <AddIcon />,
     disabled: false,
     loading: false,
-    loadingLabel: 'Adding…',
+    loadingLabel: 'Adding',
     onClick: fn(),
   },
   argTypes: {
@@ -68,7 +68,7 @@ const secondary = {
   variant: 'secondary',
   children: 'Cancel',
   icon: null,
-  loadingLabel: 'Canceling…',
+  loadingLabel: 'Canceling',
 } as const;
 
 const destructive = {
@@ -88,7 +88,7 @@ const destructive = {
       <path d="M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7" />
     </svg>
   ),
-  loadingLabel: 'Deleting…',
+  loadingLabel: 'Deleting',
 } as const;
 
 export const Secondary = Default.extend({ args: secondary });

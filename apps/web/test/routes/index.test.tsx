@@ -70,7 +70,7 @@ test('history retries only the failed range and recovers when only cost basis is
     fireEvent.click(view.getByRole('radio', { name: '1Y' }));
     await view.findByText("Couldn't load history");
     fireEvent.click(view.getByRole('button', { name: 'Retry' }));
-    await view.findByText('Loading history...');
+    await view.findByText('Loading history');
     expect(view.queryByRole('button', { name: 'Retry' })).toBeNull();
     expect(fetchSpy).toHaveBeenCalledTimes(2);
     for (const [url] of fetchSpy.mock.calls) expect(String(url)).toEndWith('/inventory/history?range=1Y');
@@ -83,7 +83,7 @@ test('history retries only the failed range and recovers when only cost basis is
     );
     await view.findByRole('application');
     expect(view.getByRole('list', { name: 'Chart legend' })).toBeDefined();
-    expect(view.queryByText('Loading history...')).toBeNull();
+    expect(view.queryByText('Loading history')).toBeNull();
   } finally {
     cleanup();
     client.clear();
@@ -222,12 +222,12 @@ test('initial valuation loading is replaced by the stack value and snapshot', as
         <Home />
       </QueryClientProvider>,
     );
-    expect(view.getByText('Loading your stack value…')).toBeDefined();
+    expect(view.getByText('Loading your stack value')).toBeDefined();
     expect(view.getByText('Waiting for holdings and spot prices.')).toBeDefined();
     expect(view.getByRole('heading', { level: 1, name: 'Total stack value' })).toBeDefined();
     expect(view.getByText('USD')).toBeDefined();
     const gainRow = view.getByText('Unrealized gain/loss').closest('p')!;
-    expect(within(gainRow).getByText('Loading...')).toBeDefined();
+    expect(within(gainRow).getByText('Loading')).toBeDefined();
     expect(view.queryByText(/^Spot price snapshot/)).toBeNull();
 
     valuation.resolve(
@@ -247,8 +247,8 @@ test('initial valuation loading is replaced by the stack value and snapshot', as
     );
     expect(await view.findByText('$42.00')).toBeDefined();
     expect(view.getByText('Spot price snapshot · 06 Jan 2026, 20:00 UTC')).toBeDefined();
-    expect(view.queryByText('Loading...')).toBeNull();
-    expect(view.queryByText('Loading your stack value…')).toBeNull();
+    expect(view.queryByText('Loading')).toBeNull();
+    expect(view.queryByText('Loading your stack value')).toBeNull();
     expect(view.queryByText('Waiting for holdings and spot prices.')).toBeNull();
   } finally {
     cleanup();
@@ -299,7 +299,7 @@ test('retries an initial valuation failure with holdings loaded and recovers in 
     const retry = summary.getByRole('button', { name: 'Retry' });
     retry.focus();
     fireEvent.click(retry);
-    expect(await summary.findByText('Loading your stack value…')).toBeDefined();
+    expect(await summary.findByText('Loading your stack value')).toBeDefined();
     expect(document.activeElement === retry).toBe(true);
     expect(retry.getAttribute('aria-disabled')).toBe('true');
     fireEvent.click(retry);
@@ -607,7 +607,7 @@ test('selecting Jan 6 highlights both points and shows stack value and cost basi
     await view.findByText('5 Jan 2026 UTC');
     fireEvent.keyDown(chart, { key: 'ArrowRight' });
     await waitFor(() => {
-      const tooltip = within(view.getByRole('status'));
+      const tooltip = within(view.getByText('6 Jan 2026 UTC').closest<HTMLElement>('[role="status"]')!);
       expect(tooltip.getByText('6 Jan 2026 UTC')).toBeDefined();
       expect(tooltip.getByText('Stack value').textContent).toContain('$42.00');
       expect(tooltip.getByText('Cost basis').textContent).toContain('$35.00');

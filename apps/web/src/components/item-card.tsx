@@ -66,7 +66,7 @@ export const ItemCard = ({
         Total weight: {weight * quantity} {weight_unit}
       </p>
       {isSpotPricesLoading ? (
-        <p>Item value: loading...</p>
+        <p>Item value: loading</p>
       ) : spotPricesError ? (
         <p>{spotPricesError}</p>
       ) : spotPrice !== undefined ? (
