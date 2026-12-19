@@ -35,27 +35,65 @@ export const Default = meta.story({
   },
   play: async ({ canvas, userEvent }) => {
     const input = canvas.getByRole('textbox', { name: 'Item name' });
-    await expect(input).toHaveStyle({ height: '46px', paddingLeft: '12px', borderRadius: '6px' });
+    await expect(input).toHaveStyle({
+      height: '46px',
+      paddingLeft: '12px',
+      borderRadius: '6px',
+      fontSize: '14px',
+      lineHeight: '20px',
+      borderColor: 'rgb(133, 136, 140)',
+    });
     await userEvent.tab();
     await expect(input).toHaveFocus();
     await userEvent.keyboard('Silver Eagle');
     await expect(input).toHaveValue('Silver Eagle');
+    await userEvent.clear(input);
+    await userEvent.tab();
+    await expect(input).toHaveValue('');
+    await expect(input).not.toHaveFocus();
   },
 });
 
 export const Filled = meta.story({
   args: { 'aria-label': 'Item name', defaultValue: 'Silver Eagle' },
-  play: async ({ canvas, userEvent }) => {
+});
+
+export const Hover = Filled.extend({
+  args: { className: 'enabled:not-focus-visible:not-aria-invalid:border-field-hover' },
+  play: async ({ canvas }) => {
     const input = canvas.getByRole('textbox');
-    await userEvent.hover(input);
+    await expect(input).toHaveStyle({ borderColor: 'rgb(104, 107, 112)' });
     await expect(input).toHaveValue('Silver Eagle');
+  },
+});
+
+export const KeyboardFocus = meta.story({
+  args: { 'aria-label': 'Quantity', defaultValue: '20', inputMode: 'numeric' },
+  play: async ({ canvas, userEvent }) => {
+    const input = canvas.getByRole('textbox', { name: 'Quantity' });
+    await userEvent.tab();
+    await expect(input).toHaveFocus();
+    await expect(input).toHaveStyle({ borderColor: 'rgb(36, 38, 41)' });
+  },
+});
+
+export const InvalidFocus = KeyboardFocus.extend({
+  args: { defaultValue: '1.5', 'aria-invalid': true },
+  play: async ({ canvas, userEvent }) => {
+    const input = canvas.getByRole('textbox', { name: 'Quantity' });
+    await userEvent.tab();
+    await expect(input).toHaveFocus();
+    await expect(input).toBeInvalid();
+    await expect(input).toHaveStyle({ borderColor: 'rgb(174, 53, 53)' });
   },
 });
 
 export const Disabled = meta.story({
   args: { 'aria-label': 'Quantity', type: 'number', defaultValue: 20, disabled: true },
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole('spinbutton')).toBeDisabled();
+    const input = canvas.getByRole('spinbutton');
+    await expect(input).toBeDisabled();
+    await expect(input).toHaveStyle({ borderColor: 'rgb(221, 222, 223)' });
   },
 });
 

@@ -31,7 +31,8 @@
   --color-destructive-hover: #742828;
   --color-destructive-pressed: #581e1e;
   --color-error: #ae3535;
-  --color-field-hover: #949494;
+  --color-field-border: #85888c;
+  --color-field-hover: #686b70;
   --color-field-disabled: #f0f0f0;
   --color-field-disabled-foreground: #949494;
   --color-feedback-success: #f1f7f3;
