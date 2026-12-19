@@ -13,15 +13,22 @@ export const schema = z.object({
 });
 export type FormValues = z.infer<typeof schema>;
 
+export const earliestAcquisitionDate = '1900-01-01';
+export const acquisitionDateSchema = z.iso
+  .date()
+  .nullable()
+  .refine((date) => date === null || date >= earliestAcquisitionDate, {
+    error: 'Acquisition date must be January 1, 1900 or later.',
+  })
+  .refine((date) => date === null || date <= new Date().toISOString().slice(0, 10), {
+    error: 'Acquisition date cannot be in the future.',
+  });
+export type AcquisitionDate = z.infer<typeof acquisitionDateSchema>;
+
 export const buySchema = z.object({
   item_type_id: z.uuid(),
   quantity: z.number().int().positive().max(2147483647),
-  acquisition_date: z.iso
-    .date()
-    .nullable()
-    .refine((date) => date === null || date <= new Date().toISOString().slice(0, 10), {
-      error: 'Acquisition date cannot be in the future.',
-    }),
+  acquisition_date: acquisitionDateSchema,
   total_paid: z
     .string()
     .trim()
