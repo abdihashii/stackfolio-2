@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 
-import { buySchema } from './form.schema';
+import { acquisitionDateTextSchema, buySchema } from './form.schema';
 
 test('the buy form omits blank amounts and preserves entered decimal text', () => {
   const amount = buySchema.shape.total_paid;
@@ -24,5 +24,14 @@ test('purchase dates allow blank or a real date from 1900 through today UTC', ()
   now.setUTCDate(now.getUTCDate() + 1);
   for (const value of ['', '1899-12-31', '1900-02-29', now.toISOString().slice(0, 10)]) {
     expect(date.safeParse(value).success).toBe(false);
+  }
+});
+
+test('US acquisition dates submit only complete, valid ISO dates or an intentional blank', () => {
+  expect(acquisitionDateTextSchema.parse('')).toBeNull();
+  expect(acquisitionDateTextSchema.parse('01/01/1900')).toBe('1900-01-01');
+  expect(acquisitionDateTextSchema.parse('02/29/2000')).toBe('2000-02-29');
+  for (const value of [' ', '02/29/', '2/9/2000', '02/29/1900', '12/31/1899', '01/01/2999', '2000-02-29']) {
+    expect(acquisitionDateTextSchema.safeParse(value).success).toBe(false);
   }
 });

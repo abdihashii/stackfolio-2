@@ -39,3 +39,17 @@ export const buySchema = z.object({
 });
 export type BuyFormInput = z.input<typeof buySchema>;
 export type BuyFormValues = z.infer<typeof buySchema>;
+
+export const acquisitionDateTextSchema = z
+  .string()
+  .transform((text, ctx) => {
+    if (text === '') return null;
+    const match = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(text);
+    const iso = match && `${match[3]}-${match[1]}-${match[2]}`;
+    if (!z.iso.date().safeParse(iso).success) {
+      ctx.addIssue({ code: 'custom', message: 'Enter a valid date in MM/DD/YYYY format.' });
+      return z.NEVER;
+    }
+    return iso;
+  })
+  .pipe(acquisitionDateSchema);
