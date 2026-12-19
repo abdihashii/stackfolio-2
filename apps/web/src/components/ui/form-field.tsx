@@ -8,11 +8,20 @@ type FormFieldProps = {
   label: ReactNode;
   help?: string;
   error?: string;
+  reserveErrorSpace?: boolean;
   'aria-describedby'?: string;
   children: (control: { id: string; 'aria-describedby': string | undefined; 'aria-invalid': boolean }) => ReactNode;
 };
 
-export function FormField({ id, label, help, error, 'aria-describedby': describedBy, children }: FormFieldProps) {
+export function FormField({
+  id,
+  label,
+  help,
+  error,
+  reserveErrorSpace = true,
+  'aria-describedby': describedBy,
+  children,
+}: FormFieldProps) {
   const generatedId = useId();
   const fieldRef = useRef<HTMLDivElement>(null);
   const controlId = id ?? generatedId;
@@ -21,17 +30,13 @@ export function FormField({ id, label, help, error, 'aria-describedby': describe
   const labelId = `${generatedId}-label`;
   const aboutId = `${generatedId}-about`;
   const fieldLabel = (
-    <label
-      id={help ? labelId : undefined}
-      htmlFor={controlId}
-      className="self-start leading-4 font-medium text-foreground"
-    >
+    <label id={help ? labelId : undefined} htmlFor={controlId} className="self-start font-medium text-foreground">
       {label}
     </label>
   );
 
   return (
-    <div ref={fieldRef} className="flex min-w-0 flex-col gap-2.25 text-[13px]">
+    <div ref={fieldRef} className="flex w-full min-w-0 flex-col gap-2.25 text-sm/5">
       {help ? (
         <div className="flex items-center gap-1.5">
           {fieldLabel}
@@ -63,7 +68,12 @@ export function FormField({ id, label, help, error, 'aria-describedby': describe
         'aria-describedby': [describedBy, help && helpId, error && errorId].filter(Boolean).join(' ') || undefined,
         'aria-invalid': Boolean(error),
       })}
-      <p id={errorId} aria-live="polite" aria-atomic="true" className="min-h-4.5 leading-4.5 text-error">
+      <p
+        id={errorId}
+        aria-live="polite"
+        aria-atomic="true"
+        className={reserveErrorSpace || error ? 'min-h-5 wrap-anywhere text-error' : 'sr-only'}
+      >
         {error}
       </p>
     </div>

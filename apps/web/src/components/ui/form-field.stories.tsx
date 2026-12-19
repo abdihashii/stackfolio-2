@@ -14,6 +14,7 @@ const meta = preview.meta({
   argTypes: {
     label: { control: 'text', table: { type: { summary: 'ReactNode' } } },
     help: { control: 'text', type: 'string', description: 'Help shown beside the label in an info popover.' },
+    reserveErrorSpace: { control: 'boolean' },
     error: { control: 'text', type: 'string', description: 'Inline validation message below the control.' },
     id: { table: { disable: true } },
     'aria-describedby': { table: { disable: true } },
@@ -35,6 +36,23 @@ export const Default = meta.story({
     await expect(input).toHaveFocus();
     await expect(input).not.toHaveAttribute('aria-describedby');
     await expect(input).toBeValid();
+    await userEvent.tab();
+  },
+});
+
+export const Filled = meta.story({
+  args: {
+    label: 'Item name',
+    children: (control) => <Input {...control} defaultValue="Silver Eagle" />,
+  },
+});
+
+export const Required = meta.story({
+  args: { error: 'Enter a quantity.' },
+  play: async ({ canvas }) => {
+    const input = canvas.getByRole('textbox', { name: 'Quantity' });
+    await expect(input).toBeInvalid();
+    await expect(input).toHaveAccessibleDescription('Enter a quantity.');
   },
 });
 
@@ -158,7 +176,7 @@ export const Validation = meta.story({
       </>
     );
   },
-  play: async ({ canvas, canvasElement, userEvent }) => {
+  play: async ({ args, canvas, canvasElement, userEvent }) => {
     const input = canvas.getByRole('textbox', { name: 'Quantity' });
     const height = canvasElement.getBoundingClientRect().height;
     await expect(input).toHaveAttribute('id', 'quantity');
@@ -168,21 +186,31 @@ export const Validation = meta.story({
     await expect(input).toBeInvalid();
     await expect(input).toHaveAccessibleDescription('Use whole numbers. Enter a quantity.');
     await expect(canvas.getByText('Enter a quantity.')).toHaveAttribute('aria-live', 'polite');
-    await expect(canvasElement.getBoundingClientRect().height).toBe(height);
+    await expect(canvasElement.getBoundingClientRect().height).toBe(
+      height + (args.reserveErrorSpace === false ? 9 + 20 : 0),
+    );
     await userEvent.type(input, '1');
     await expect(input).toBeValid();
+    await expect(canvasElement.getBoundingClientRect().height).toBe(height);
     await expect(input).toHaveAccessibleDescription('Use whole numbers.');
   },
 });
 
+export const WithoutReservedSpace = Validation.extend({
+  args: { reserveErrorSpace: false },
+});
+
+const receiptError = 'Enter a nonnegative USD amount with at most two decimal places.';
+
 export const WrappedError = meta.story({
   args: {
     label: 'Total paid (USD, optional)',
-    error: 'Enter a nonnegative USD amount with at most two decimal places.',
+    error: receiptError,
+    children: (control) => <Input {...control} inputMode="decimal" defaultValue="24.999" />,
   },
-  render: (args) => (
-    <div style={{ maxWidth: 220 }}>
-      <FormField {...args} />
-    </div>
-  ),
+  play: async ({ canvas }) => {
+    const input = canvas.getByRole('textbox', { name: 'Total paid (USD, optional)' });
+    await expect(input).toHaveAccessibleDescription(receiptError);
+    await expect(canvas.getByText(receiptError).getBoundingClientRect().height).toBeGreaterThan(20);
+  },
 });
