@@ -73,7 +73,7 @@ it('persists a corrected cost in ledger and valuation while preserving fixed-quo
   }
 });
 
-it('counts each unpriced held item once in a partial valuation', async () => {
+it('counts each unpriced holding once and returns matching list and detail quantities', async () => {
   const schema = 'partial_' + randomUUID().replaceAll('-', '');
   const today = new Date().toISOString().slice(0, 10);
   const quote = { timestamp: new Date().toISOString(), currency: 'USD', unit: 'toz', prices: { gold: 3_000 } };
@@ -105,7 +105,7 @@ it('counts each unpriced held item once in a partial valuation', async () => {
 
     await buy(gold.id);
     // A repeat buy adds a second lot to the same item.
-    await buy(multiLot.id);
+    const { body: repeated } = await buy(multiLot.id);
     await buy(multiLot.id);
     await buy(singleLot.id);
     const { body: sold } = await buy(soldOut.id, 3);
@@ -117,6 +117,17 @@ it('counts each unpriced held item once in a partial valuation', async () => {
 
     const { body } = await http.get('/inventory/valuation').expect(200);
     expect(body).toMatchObject({ totalValue: null, knownValue: 1_500, excludedHoldings: { silver: 2 } });
+
+    const { body: list } = await http.get('/inventory').expect(200);
+    expect(list.inventory).toHaveLength(4);
+    expect(list.inventory).toContainEqual(
+      expect.objectContaining({ id: repeated.id, item_type: multiLot, quantity: 2 }),
+    );
+    expect(list.inventory).toContainEqual(expect.objectContaining({ id: sold.id, item_type: soldOut, quantity: 0 }));
+    for (const item of list.inventory) {
+      await http.get(`/inventory/${item.id}`).expect(200, item);
+    }
+    await http.get(`/inventory/${randomUUID()}`).expect(404);
   } finally {
     try {
       await db.query(`DROP SCHEMA IF EXISTS "${schema}" CASCADE`);

@@ -1,6 +1,6 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { DataSource, Repository } from 'typeorm';
+import { DataSource, type EntityManager, Repository } from 'typeorm';
 
 import { SpotPricesService } from '../spot-prices/spot-prices.service.js';
 import { RecordBuyDto } from './dto/record-buy.dto.js';
@@ -99,18 +99,8 @@ export class InventoryService {
   async findAll(page: number, limit: number): Promise<{ inventory: ItemWithQuantity[]; total: number }> {
     const skip = (page - 1) * limit;
 
-    return await this.dataSource.transaction(async (manager) => {
+    return await this.dataSource.transaction('REPEATABLE READ', async (manager) => {
       const itemsRepository = manager.getRepository(Item);
-
-      const itemQuantities = await manager
-        .createQueryBuilder(Transaction, 'transaction')
-        .select(
-          "SUM(CASE WHEN transaction.type = 'buy' THEN transaction.quantity ELSE -transaction.quantity END)",
-          'quantity',
-        ) // sum quantities
-        .addSelect('transaction.item_id', 'item_id') // select the item ID
-        .groupBy('item_id') // and group by it
-        .getRawMany(); // execute the aggregate query
 
       const [allItems, totalItems] = await itemsRepository.findAndCount({
         relations: { item_type: true },
@@ -119,23 +109,42 @@ export class InventoryService {
         skip,
       });
 
-      const allItemsWithQuantities = allItems.map((item) => {
-        const matchingTotal = itemQuantities.find((itemQuantity) => itemQuantity.item_id === item.id);
-        return {
-          id: item.id,
-          created_at: item.created_at,
-          item_type: item.item_type,
-          acquisition_date: item.acquisition_date,
-          quantity: Number(matchingTotal?.quantity ?? 0),
-        };
-      });
-
-      return { inventory: allItemsWithQuantities, total: totalItems };
+      return { inventory: await this.withQuantities(manager, allItems), total: totalItems };
     });
   }
 
-  findOne(id: string): Promise<Item | null> {
-    return this.itemsRepository.findOneBy({ id });
+  async findOne(id: string): Promise<ItemWithQuantity> {
+    return this.dataSource.transaction('REPEATABLE READ', async (manager) => {
+      const item = await manager.findOne(Item, { where: { id }, relations: { item_type: true } });
+      if (!item) throw new NotFoundException('Item not found.');
+
+      const [holding] = await this.withQuantities(manager, [item]);
+      return holding;
+    });
+  }
+
+  private async withQuantities(manager: EntityManager, items: Item[]): Promise<ItemWithQuantity[]> {
+    if (!items.length) return [];
+
+    const totals = await manager
+      .createQueryBuilder(Transaction, 'transaction')
+      .select('transaction.item_id', 'item_id')
+      .addSelect(
+        "SUM(CASE WHEN transaction.type = 'buy' THEN transaction.quantity ELSE -transaction.quantity END)",
+        'quantity',
+      )
+      .where('transaction.item_id IN (:...ids)', { ids: items.map((item) => item.id) })
+      .groupBy('transaction.item_id')
+      .getRawMany<{ item_id: string; quantity: string }>();
+
+    const quantities = new Map(totals.map((row) => [row.item_id, Number(row.quantity)]));
+    return items.map((item) => ({
+      id: item.id,
+      created_at: item.created_at,
+      item_type: item.item_type,
+      acquisition_date: item.acquisition_date,
+      quantity: quantities.get(item.id) ?? 0,
+    }));
   }
 
   async findAllTransactions(id: string, page: number): Promise<{ transactions: Transaction[]; total: number }> {
